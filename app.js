@@ -27,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function renderTrending() {
+    if (!trendingList || typeof TESTS_DATA === "undefined") return;
     const items = TESTS_DATA.filter(t => t.trending).slice(0, 4);
 
     trendingList.innerHTML = items.map((test, i) => `
@@ -41,6 +42,7 @@ function renderTrending() {
 }
 
 function renderTests() {
+    if (!testsGrid || typeof TESTS_DATA === "undefined") return;
     const q = searchQuery.toLowerCase();
 
     const filtered = TESTS_DATA.filter(test => {
@@ -52,7 +54,9 @@ function renderTests() {
         return inCategory && inSearch;
     });
 
-    testCount.textContent = `${filtered.length} test`;
+    if (testCount) {
+        testCount.textContent = `${filtered.length} test`;
+    }
 
     if (filtered.length === 0) {
         testsGrid.innerHTML = `
@@ -122,6 +126,7 @@ function setupEventListeners() {
     });
 
     document.getElementById("randomTestBtn").addEventListener("click", () => {
+        if (typeof TESTS_DATA === "undefined" || !TESTS_DATA.length) return;
         const pick = TESTS_DATA[Math.floor(Math.random() * TESTS_DATA.length)];
         startTest(pick.id);
     });
@@ -151,6 +156,7 @@ function showView(name) {
 }
 
 function startTest(testId) {
+    if (typeof TESTS_DATA === "undefined") return;
     const test = TESTS_DATA.find(t => t.id === testId);
     if (!test) return;
 
@@ -260,7 +266,7 @@ function downloadStoryCard() {
 
     const card = document.getElementById("shareCardElement");
 
-    html2canvas(card, { scale: 2, backgroundColor: null })
+    html2canvas(card, { scale: 2, backgroundColor: "#F3EFE6" })
         .then(canvas => {
             const link = document.createElement("a");
             link.download = `nesinsen-${currentTest.id}.png`;
