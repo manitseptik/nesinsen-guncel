@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Ne Sin Sen? — Kısa, saçma, fazla doğru testler</title>
+    <meta name="description" content="Red flag'ini, mutfak eşyanı, takımdaki rolünü, tatil tipini öğren. Her test 10 soru, sonuçlar kasıtlı olarak acımasız.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+</head>
+<body>
+
+    <div class="ticker-bar">
+        <div class="ticker-track">
+            <span>50 test, hepsi 10 soru</span>
+            <span>/</span>
+            <span>İlişkide hangi red flag'sin? günün testi</span>
+            <span>/</span>
+            <span>Hangi mutfak eşyasısın?</span>
+            <span>/</span>
+            <span>Takımdaki hangi oyuncu tipisin?</span>
+            <span>/</span>
+            <span>50 test, hepsi 10 soru</span>
+            <span>/</span>
+            <span>İlişkide hangi red flag'sin? günün testi</span>
+        </div>
+    </div>
+
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="#" class="logo" id="logoBtn">
+                <span class="logo-badge">NS</span>
+                <span class="logo-text">nesinsen<span class="logo-dot">.com</span></span>
+            </a>
+
+            <div class="nav-actions">
+                <button class="btn-random" id="randomTestBtn" title="Rastgele bir test aç">
+                    Rastgele test
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="homeView" class="container">
+
+        <section class="hero-editorial">
+            <div class="hero-main-card" id="featuredTestCard">
+                <div class="hero-tags">
+                    <span class="tag tag-hot">Günün testi</span>
+                    <span class="tag tag-cat">İlişki</span>
+                </div>
+                <h1 class="hero-title">İlişkide hangi red flag'sin?</h1>
+                <p class="hero-desc">
+                    "Ben çok sakin biriyim ya" deyip gece üçte son görülmesine bakanlardan mısın, yoksa mesajı görüp altı saat sonra "uyuyakalmışım" yazanlardan mı? Dürüst cevap ver.
+                </p>
+                <div class="hero-footer">
+                    <button class="btn-primary btn-lg" onclick="startTest('iliski-red-flag')">
+                        Başla →
+                    </button>
+                    <span class="stat-pill">10 soru · 2 dk</span>
+                </div>
+            </div>
+
+            <aside class="trending-box">
+                <div class="trending-header">
+                    <h2>Şu an çok çözülenler</h2>
+                    <span class="live-dot">Canlı</span>
+                </div>
+                <ul class="trending-list" id="trendingList"></ul>
+            </aside>
+        </section>
+
+        <section class="filter-section">
+            <div class="search-wrap">
+                <input type="text" id="searchInput" placeholder="Test ara: red flag, mutfak, futbol, eski sevgili…">
+            </div>
+            <div class="category-pills" id="categoryPills">
+                <button class="pill active" data-cat="all">Tümü</button>
+                <button class="pill" data-cat="iliski">İlişki</button>
+                <button class="pill" data-cat="absurt">Absürt</button>
+                <button class="pill" data-cat="oyun">Oyun</button>
+                <button class="pill" data-cat="kultur">Kültür</button>
+                <button class="pill" data-cat="karakter">Karakter</button>
+            </div>
+        </section>
+
+        <section class="tests-section">
+            <div class="section-head">
+                <h2 id="gridTitle">Bütün testler</h2>
+                <span class="count-badge" id="testCount">0 test</span>
+            </div>
+            <div class="tests-grid" id="testsGrid"></div>
+        </section>
+
+    </main>
+
+    <section id="quizView" class="container hidden">
+        <div class="quiz-wrapper">
+            <div class="quiz-top-bar">
+                <button class="btn-back" id="backToHomeBtn">← Geri dön</button>
+                <span class="quiz-cat-label" id="quizCategoryBadge">Kategori</span>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-meta">
+                    <span id="questionCounter">Soru 1 / 10</span>
+                    <span id="progressPercent">%10</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <div class="question-card">
+                <h2 class="question-title" id="questionText"></h2>
+                <div class="options-list" id="optionsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="loadingView" class="container hidden">
+        <div class="loading-box">
+            <div class="spinner-brutal"></div>
+            <h2 id="loadingTitle">Cevapların okunuyor…</h2>
+            <p id="loadingSub">Bahaneler ayıklanıyor, geriye ne kalıyor bakalım.</p>
+        </div>
+    </section>
+
+    <section id="resultView" class="container hidden">
+        <div class="result-wrapper">
+
+            <div class="story-card" id="shareCardElement">
+                <div class="story-card-top">
+                    <span class="story-brand">nesinsen.com</span>
+                    <span class="story-test-name" id="resultTestTitle"></span>
+                </div>
+
+                <div class="story-emoji-box" id="resultEmoji"></div>
+                <div class="story-rarity" id="resultRarity"></div>
+
+                <h1 class="story-result-title" id="resultTitle"></h1>
+                <p class="story-result-desc" id="resultDesc"></p>
+
+                <div class="story-stats-grid">
+                    <div class="s-stat">
+                        <span class="s-label">En iyi uyum</span>
+                        <strong id="resultBestMatch">-</strong>
+                    </div>
+                    <div class="s-stat">
+                        <span class="s-label">Toksiklik</span>
+                        <strong id="resultToxicLevel">-</strong>
+                    </div>
+                </div>
+
+                <div class="story-card-footer">
+                    <span>Sen ne çıkarsın? nesinsen.com</span>
+                </div>
+            </div>
+
+            <div class="result-actions">
+                <button class="btn-primary btn-full" id="downloadCardBtn">
+                    Kartı indir
+                </button>
+                <div class="action-row">
+                    <button class="btn-secondary" id="copyShareBtn">
+                        Sonucu kopyala
+                    </button>
+                    <button class="btn-outline" id="retakeBtn">
+                        Tekrar çöz
+                    </button>
+                </div>
+                <button class="btn-ghost" id="moreTestsBtn">
+                    Başka test çöz →
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+    <div id="toast" class="toast hidden">Kopyalandı</div>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p><strong>nesinsen.com</strong> · Eğlence için yapıldı.</p>
+            <p class="footer-note">Sonuçlar bilimsel değil. Ama bazen fazla tanıdık geliyor.</p>
+        </div>
+    </footer>
+
+    <script src="tests.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
