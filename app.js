@@ -1,6 +1,7 @@
 let currentTest = null;
 let currentQuestionIndex = 0;
 let userScores = {};
+let userAnswers = [];
 let activeCategory = "all";
 let searchQuery = "";
 let resultTimer = null;
@@ -89,7 +90,7 @@ function setupEventListeners() {
             document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
             btn.classList.add("active");
             activeCategory = btn.dataset.cat;
-            gridTitle.textContent = activeCategory === "all" ? "Bütün testler" : btn.textContent;
+            gridTitle.textContent = activeCategory === "all" ? "Bütün testler" : btn.textContent.trim();
             renderTests();
         });
     });
@@ -156,6 +157,7 @@ function startTest(testId) {
     currentTest = test;
     currentQuestionIndex = 0;
     userScores = { A: 0, B: 0, C: 0, D: 0 };
+    userAnswers = [];
 
     document.getElementById("quizCategoryBadge").textContent = test.categoryLabel;
     showView("quiz");
@@ -198,6 +200,7 @@ function shuffle(list) {
 
 function selectOption(type) {
     userScores[type] = (userScores[type] || 0) + 1;
+    userAnswers.push(type);
 
     if (currentQuestionIndex + 1 < currentTest.questions.length) {
         currentQuestionIndex++;
@@ -218,7 +221,10 @@ function pickWinningType() {
 function showResult() {
     resultTimer = null;
 
-    const res = currentTest.results[pickWinningType()] || currentTest.results.A;
+    const winningType = pickWinningType();
+    const res = (typeof resolveTestResult === "function"
+        ? resolveTestResult(currentTest, userAnswers, winningType)
+        : null) || currentTest.results[winningType] || currentTest.results.A;
 
     document.getElementById("shareCardElement").style.backgroundColor = res.cardColor || "#F2C94C";
     document.getElementById("resultTestTitle").textContent = currentTest.title;
