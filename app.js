@@ -240,7 +240,7 @@ function showResult() {
 
 function copyResultText() {
     const title = document.getElementById("resultTitle").textContent;
-    const text = `"${currentTest.title}" testinde ${title} çıktım. Sen ne çıkacaksın? nesinsen.com`;
+    const text = `"${currentTest.title}" testinde ${title} çıktım. Sen ne çıkacaksın? nesinsen.com.tr`;
 
     if (!navigator.clipboard) {
         showToast("Kopyalama bu tarayıcıda çalışmıyor.");
