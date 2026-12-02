@@ -186,8 +186,50 @@
         <div class="container footer-inner">
             <p><strong>nesinsen.com</strong> · Eğlence için yapıldı.</p>
             <p class="footer-note">Sonuçlar bilimsel değil. Ama bazen fazla tanıdık geliyor.</p>
+            <p class="footer-note" id="visitorStatsText">Bu tarayıcıda ziyaret: 0 · Çözülen test: 0</p>
         </div>
     </footer>
+
+    <script>
+        (function () {
+            const VISIT_KEY = "ns_visit_count";
+            const QUIZ_KEY = "ns_completed_quizzes";
+
+            let visits = Number(localStorage.getItem(VISIT_KEY) || 0) + 1;
+            localStorage.setItem(VISIT_KEY, String(visits));
+
+            function renderStats() {
+                const quizzes = Number(localStorage.getItem(QUIZ_KEY) || 0);
+                const el = document.getElementById("visitorStatsText");
+                if (el) {
+                    el.textContent = `Bu tarayıcıda ziyaret: ${visits} · Çözülen test: ${quizzes}`;
+                }
+            }
+
+            window.trackCompletedQuiz = function () {
+                const nextCount = Number(localStorage.getItem(QUIZ_KEY) || 0) + 1;
+                localStorage.setItem(QUIZ_KEY, String(nextCount));
+                renderStats();
+            };
+
+            document.addEventListener("DOMContentLoaded", function () {
+                renderStats();
+
+                const resultView = document.getElementById("resultView");
+                if (resultView && typeof MutationObserver !== "undefined") {
+                    let wasHidden = resultView.classList.contains("hidden");
+                    const observer = new MutationObserver(function () {
+                        const isHidden = resultView.classList.contains("hidden");
+                        if (wasHidden && !isHidden) {
+                            window.trackCompletedQuiz();
+                        }
+                        wasHidden = isHidden;
+                    });
+                    observer.observe(resultView, { attributes: true, attributeFilter: ["class"] });
+                }
+            });
+        })();
+    </script>
 
     <script src="tests.js"></script>
     <script src="app.js"></script>
