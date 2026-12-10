@@ -160,6 +160,35 @@ a:focus-visible {
     background: var(--ink);
     color: var(--bg);
 }
+.btn-kanguru {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-kanguru:hover {
+  background: var(--surface);
+}
+
+@media (max-width: 600px) {
+  .btn-kanguru {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+}
 
 /* Giriş bölümü */
 .hero-editorial {
