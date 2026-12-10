@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Kanguru Problemi Simülasyonu</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #f3efe6;
+      color: #222;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* İlk Açılış Ekranı */
+    #girisEkrani {
+      text-align: center;
+      background: #fff;
+      padding: 45px 55px;
+      border: 2px solid #222;
+      border-radius: 16px;
+      box-shadow: 6px 6px 0px #222;
+    }
+
+    #girisEkrani p {
+      margin: 0 0 22px 0;
+      font-size: 16px;
+      color: #555;
+    }
+
+    #baslangicButonu {
+      font-size: 22px;
+      font-weight: bold;
+      padding: 18px 34px;
+      background-color: #e07a22;
+      color: #fff;
+      border: 3px solid #222;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 4px 4px 0px #222;
+      transition: transform 0.12s;
+      animation: hafifZipla 1.6s infinite ease-in-out;
+    }
+
+    #baslangicButonu:hover {
+      background-color: #c96814;
+    }
+
+    #baslangicButonu:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #222;
+    }
+
+    @keyframes hafifZipla {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* Ana Simülasyon Ekranı */
+    #anaEkran {
+      display: none;
+      width: 900px;
+      max-width: 95vw;
+      background: #fff;
+      border: 2px solid #222;
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 6px 6px 0px #222;
+    }
+
+    .ustBilgi {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .ustBilgi h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .ustBilgi span {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .girdiAlani {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 18px;
+    }
+
+    .kutu {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 95px;
+    }
+
+    .kutu label {
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .kutu input {
+      padding: 8px 10px;
+      font-size: 16px;
+      font-weight: bold;
+      border: 2px solid #333;
+      border-radius: 8px;
+    }
+
+    .islemButon {
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      border: 2px solid #222;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #rastgeleBtn {
+      background-color: #eee;
+    }
+
+    #rastgeleBtn:hover {
+      background-color: #ddd;
+    }
+
+    #baslatBtn {
+      background-color: #2e7d32;
+      color: #fff;
+    }
+
+    #baslatBtn:hover {
+      background-color: #236327;
+    }
+
+    .durumSatiri {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    #adimYazisi {
+      background: #222;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    #sahne {
+      position: relative;
+      height: 250px;
+      background: #faf8f2;
+      border: 2px solid #333;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    #cizimAlani {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .kanguru {
+      position: absolute;
+      bottom: 48px;
+      left: 50px;
+      transform: translateX(-50%);
+      transition: left 0.45s ease-out;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .etiket {
+      display: inline-block;
+      background: #fff;
+      border: 1.5px solid #333;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .zipla {
+      animation: ziplaEfekti 0.45s ease-out;
+    }
+
+    @keyframes ziplaEfekti {
+      0%   { transform: translateY(0); }
+      45%  { transform: translateY(-48px); }
+      100% { transform: translateY(0); }
+    }
+
+    #sonucKutusu {
+      margin-top: 15px;
+      padding: 14px 16px;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      background: #f9f9f9;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .basarili {
+      background-color: #dff5e1 !important;
+      border-color: #2e7d32 !important;
+      color: #164419;
+    }
+
+    .basarisiz {
+      background-color: #fde2e2 !important;
+      border-color: #c62828 !important;
+      color: #6d1414;
+    }
+
+    .konfeti {
+      position: fixed;
+      top: -12px;
+      width: 9px;
+      height: 13px;
+      z-index: 999;
+      pointer-events: none;
+      animation: dusus 1.7s linear forwards;
+    }
+
+    @keyframes dusus {
+      to {
+        transform: translateY(105vh) rotate(540deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. AŞAMA: AÇILIŞ BUTONU -->
+  <div id="girisEkrani">
+    <p>Algoritma Analizi — İki Kangurunun Buluşma Problemi</p>
+    <button id="baslangicButonu">🦘 Kanguruları Buluştur Bakalım!</button>
+  </div>
+
+  <!-- 2. AŞAMA: DEĞER GİRME VE SİMÜLASYON EKRANI -->
+  <div id="anaEkran">
+    <div class="ustBilgi">
+      <h2>İki Kangurunun Buluşma Kontrolü</h2>
+      <span>Mustafa Emre Bolat • 250411983</span>
+    </div>
+
+    <div class="girdiAlani">
+      <div class="kutu">
+        <label for="x1">x1 (Başlangıç 1)</label>
+        <input type="number" id="x1" value="0">
+      </div>
+      <div class="kutu">
+        <label for="v1">v1 (Hız 1)</label>
+        <input type="number" id="v1" value="3">
+      </div>
+      <div class="kutu">
+        <label for="x2">x2 (Başlangıç 2)</label>
+        <input type="number" id="x2" value="4">
+      </div>
+      <div class="kutu">
+        <label for="v2">v2 (Hız 2)</label>
+        <input type="number" id="v2" value="2">
+      </div>
+      <button class="islemButon" id="rastgeleBtn">Rastgele</button>
+      <button class="islemButon" id="baslatBtn">Başlat</button>
+    </div>
+
+    <div class="durumSatiri">
+      <span id="adimYazisi">Adım n = 0</span>
+      <span>Turuncu: Kanguru 1 | Koyu Kahve: Kanguru 2</span>
+    </div>
+
+    <div id="sahne">
+      <svg id="cizimAlani"></svg>
+
+      <!-- Kanguru 1 (Sağa bakan açık kehribar) -->
+      <div class="kanguru" id="k1Box">
+        <div class="etiket" id="k1Etiket">K1: 0</div>
+        <div id="k1Govde">
+          <svg width="72" height="60" viewBox="0 0 90 74">
+            <path d="M25 50 C14 52, 7 47, 5 41 C12 43, 18 44, 24 43" fill="#d9822b" stroke="#4a2c18" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M33 47 C27 53, 24 61, 22 67 L28 67 C31 61, 35 56, 39 51" fill="#b86618" stroke="#4a2c18" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M24 46 C23 33, 33 24, 47 26 C55 27, 60 32, 63 36 L56 49 C47 52, 34 52, 24 46 Z" fill="#d9822b" stroke="#4a2c18" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M44 33 C50 34, 55 38, 57 45 C51 47, 45 46, 42 42 Z" fill="#f4c58c"/>
+            <path d="M56 39 L62 47 L59 50 L53 42" fill="#d9822b" stroke="#4a2c18" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M39 50 C36 56, 34 62, 33 67 L39 67 C41 61, 44 55, 46 50" fill="#d9822b" stroke="#4a2c18" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="55" cy="14" rx="3.2" ry="8.5" transform="rotate(-12 55 14)" fill="#d9822b" stroke="#4a2c18" stroke-width="2.2"/>
+            <ellipse cx="60" cy="15" rx="2.8" ry="7.8" transform="rotate(8 60 15)" fill="#b86618" stroke="#4a2c18" stroke-width="2.2"/>
+            <path d="M54 24 C59 20, 67 21, 73 25 C75 27, 74 30, 70 30 L64 31 C62 34, 58 35, 54 33 Z" fill="#d9822b" stroke="#4a2c18" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="65" cy="25" r="1.8" fill="#1c1917"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Kanguru 2 (Sağa bakan koyu kahverengi) -->
+      <div class="kanguru" id="k2Box">
+        <div class="etiket" id="k2Etiket">K2: 4</div>
+        <div id="k2Govde">
+          <svg width="72" height="60" viewBox="0 0 90 74">
+            <path d="M25 50 C14 52, 7 47, 5 41 C12 43, 18 44, 24 43" fill="#6b3f2a" stroke="#2c1810" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M33 47 C27 53, 24 61, 22 67 L28 67 C31 61, 35 56, 39 51" fill="#4e2c1c" stroke="#2c1810" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M24 46 C23 33, 33 24, 47 26 C55 27, 60 32, 63 36 L56 49 C47 52, 34 52, 24 46 Z" fill="#6b3f2a" stroke="#2c1810" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M44 33 C50 34, 55 38, 57 45 C51 47, 45 46, 42 42 Z" fill="#b58970"/>
+            <path d="M56 39 L62 47 L59 50 L53 42" fill="#6b3f2a" stroke="#2c1810" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M39 50 C36 56, 34 62, 33 67 L39 67 C41 61, 44 55, 46 50" fill="#6b3f2a" stroke="#2c1810" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="55" cy="14" rx="3.2" ry="8.5" transform="rotate(-12 55 14)" fill="#6b3f2a" stroke="#2c1810" stroke-width="2.2"/>
+            <ellipse cx="60" cy="15" rx="2.8" ry="7.8" transform="rotate(8 60 15)" fill="#4e2c1c" stroke="#2c1810" stroke-width="2.2"/>
+            <path d="M54 24 C59 20, 67 21, 73 25 C75 27, 74 30, 70 30 L64 31 C62 34, 58 35, 54 33 Z" fill="#6b3f2a" stroke="#2c1810" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="65" cy="25" r="1.8" fill="#fff"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div id="sonucKutusu">
+      Değerleri girip <b>Başlat</b> butonuna bas.
+    </div>
+  </div>
+
+  <script>
+    var girisEkrani = document.getElementById("girisEkrani");
+    var anaEkran = document.getElementById("anaEkran");
+    var baslangicButonu = document.getElementById("baslangicButonu");
+
+    var x1In = document.getElementById("x1");
+    var v1In = document.getElementById("v1");
+    var x2In = document.getElementById("x2");
+    var v2In = document.getElementById("v2");
+
+    var rastgeleBtn = document.getElementById("rastgeleBtn");
+    var baslatBtn = document.getElementById("baslatBtn");
+    var adimYazisi = document.getElementById("adimYazisi");
+    var sahne = document.getElementById("sahne");
+    var cizimAlani = document.getElementById("cizimAlani");
+
+    var k1Box = document.getElementById("k1Box");
+    var k2Box = document.getElementById("k2Box");
+    var k1Govde = document.getElementById("k1Govde");
+    var k2Govde = document.getElementById("k2Govde");
+    var k1Etiket = document.getElementById("k1Etiket");
+    var k2Etiket = document.getElementById("k2Etiket");
+    var sonucKutusu = document.getElementById("sonucKutusu");
+
+    var zamanlayici = null;
+    var eskiPx1 = null;
+    var eskiPx2 = null;
+
+    // Açılış butonuna tıklanınca ana ekranı aç
+    baslangicButonu.onclick = function() {
+      girisEkrani.style.display = "none";
+      anaEkran.style.display = "block";
+      var d = degerleriAl();
+      sahneyiCiz(0, d, hesapla(d), false);
+    };
+
+    function degerleriAl() {
+      return {
+        x1: parseInt(x1In.value, 10) || 0,
+        v1: parseInt(v1In.value, 10) || 0,
+        x2: parseInt(x2In.value, 10) || 0,
+        v2: parseInt(v2In.value, 10) || 0
+      };
+    }
+
+    // O(1) Matematiksel Kontrol
+    function hesapla(d) {
+      if (d.v1 === d.v2) {
+        if (d.x1 === d.x2) {
+          return { bulusur: true, n: 0, nokta: d.x1, aciklama: "Hızlar ve başlangıç noktaları eşit, 0. adımda zaten aynı yerdeler." };
+        }
+        return { bulusur: false, n: null, nokta: null, aciklama: "Hızlar eşit ama başlangıç noktaları farklı, aradaki fark hiç kapanmaz." };
+      }
+
+      var fark = d.x2 - d.x1;
+      var hizFarki = d.v1 - d.v2;
+
+      if (fark % hizFarki !== 0) {
+        return { bulusur: false, n: null, nokta: null, aciklama: "Mesafe farkı (" + fark + "), hız farkına (" + hizFarki + ") tam bölünmüyor. Üstünden atlarlar." };
+      }
+
+      var n = fark / hizFarki;
+      if (n < 0) {
+        return { bulusur: false, n: n, nokta: null, aciklama: "Adım sayısı n = " + n + " negatif çıkıyor, ileri yönde buluşamazlar." };
+      }
+
+      return {
+        bulusur: true,
+        n: n,
+        nokta: d.x1 + n * d.v1,
+        aciklama: n + ". adımda " + (d.x1 + n * d.v1) + " noktasında buluştular."
+      };
+    }
+
+    function sahneyiCiz(adim, d, sonuc, yayCiz) {
+      var k1Konum = d.x1 + adim * d.v1;
+      var k2Konum = d.x2 + adim * d.v2;
+
+      var noktalar = [0, d.x1, d.x2, k1Konum, k2Konum];
+      if (sonuc.bulusur && sonuc.n <= 25) {
+        noktalar.push(sonuc.nokta);
+      }
+
+      var minX = Math.min.apply(null, noktalar);
+      var maxX = Math.max.apply(null, noktalar);
+      if (minX === maxX) {
+        minX -= 4;
+        maxX += 4;
+      }
+      var bosluk = Math.max(2, Math.ceil((maxX - minX) * 0.15));
+      minX -= bosluk;
+      maxX += bosluk;
+
+      var genislik = sahne.clientWidth;
+      var yukseklik = sahne.clientHeight;
+      var kenar = 50;
+      var kullanilan = genislik - kenar * 2;
+      var cizgiY = yukseklik - 45;
+
+      function piksele(val) {
+        return kenar + ((val - minX) / (maxX - minX)) * kullanilan;
+      }
+
+      var px1 = piksele(k1Konum);
+      var px2 = piksele(k2Konum);
+
+      k1Box.style.left = px1 + "px";
+      k2Box.style.left = px2 + "px";
+      k1Etiket.textContent = "K1: " + k1Konum;
+      k2Etiket.textContent = "K2: " + k2Konum;
+      adimYazisi.textContent = "Adım n = " + adim;
+
+      var svg = '<line x1="' + kenar + '" y1="' + cizgiY + '" x2="' + (genislik - kenar) + '" y2="' + cizgiY + '" stroke="#333" stroke-width="2.5" />';
+
+      for (var i = 0; i <= 6; i++) {
+        var oran = i / 6;
+        var tx = kenar + oran * kullanilan;
+        var sayi = Math.round(minX + oran * (maxX - minX));
+        svg += '<line x1="' + tx + '" y1="' + (cizgiY - 5) + '" x2="' + tx + '" y2="' + (cizgiY + 5) + '" stroke="#333" stroke-width="2" />';
+        svg += '<text x="' + tx + '" y="' + (cizgiY + 20) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#333">' + sayi + '</text>';
+      }
+
+      if (yayCiz && eskiPx1 !== null && Math.abs(px1 - eskiPx1) > 2) {
+        var orta1 = (eskiPx1 + px1) / 2;
+        svg += '<path d="M ' + eskiPx1 + ' ' + (cizgiY - 5) + ' Q ' + orta1 + ' ' + (cizgiY - 45) + ' ' + px1 + ' ' + (cizgiY - 5) + '" fill="none" stroke="#d9822b" stroke-width="2" stroke-dasharray="4,4" />';
+      }
+
+      if (yayCiz && eskiPx2 !== null && Math.abs(px2 - eskiPx2) > 2) {
+        var orta2 = (eskiPx2 + px2) / 2;
+        svg += '<path d="M ' + eskiPx2 + ' ' + (cizgiY - 5) + ' Q ' + orta2 + ' ' + (cizgiY - 38) + ' ' + px2 + ' ' + (cizgiY - 5) + '" fill="none" stroke="#6b3f2a" stroke-width="2" stroke-dasharray="4,4" />';
+      }
+
+      if (sonuc.bulusur && adim === sonuc.n) {
+        var bx = piksele(sonuc.nokta);
+        svg += '<circle cx="' + bx + '" cy="' + cizgiY + '" r="10" fill="rgba(46,125,50,0.25)" stroke="#2e7d32" stroke-width="2.5" />';
+      }
+
+      cizimAlani.innerHTML = svg;
+      eskiPx1 = px1;
+      eskiPx2 = px2;
+    }
+
+    function ziplamaAnimasyonu() {
+      k1Govde.classList.remove("zipla");
+      k2Govde.classList.remove("zipla");
+      void k1Govde.offsetWidth;
+      k1Govde.classList.add("zipla");
+      k2Govde.classList.add("zipla");
+    }
+
+    function konfetiPatlat() {
+      var renkler = ["#2e7d32", "#e07a22", "#1976d2", "#d32f2f", "#fbc02d"];
+      for (var i = 0; i < 45; i++) {
+        var parca = document.createElement("div");
+        parca.className = "konfeti";
+        parca.style.left = Math.random() * 100 + "vw";
+        parca.style.backgroundColor = renkler[i % renkler.length];
+        parca.style.animationDelay = (Math.random() * 0.3) + "s";
+        document.body.appendChild(parca);
+        setTimeout(function(el) { el.remove(); }, 2000, parca);
+      }
+    }
+
+    function sonucuGoster(d, sonuc) {
+      sonucKutusu.className = sonuc.bulusur ? "basarili" : "basarisiz";
+      var baslik = sonuc.bulusur ? "EVET! Buluşma Gerçekleşti." : "HAYIR! Buluşamazlar.";
+      sonucKutusu.innerHTML =
+        "<b>" + baslik + "</b> " + sonuc.aciklama +
+        "<br><small>Formül: n = (" + d.x2 + " - " + d.x1 + ") / (" + d.v1 + " - " + d.v2 + ") • Zaman: O(1), Alan: O(1)</small>";
+
+      if (sonuc.bulusur) {
+        konfetiPatlat();
+      }
+    }
+
+    var ornekler = [
+      [0, 3, 4, 2],
+      [4, 6, 10, 4],
+      [2, 1, 1, 2],
+      [5, 2, 5, 2],
+      [0, 2, 5, 3],
+      [0, 4, 5, 2],
+      [0, 2, 5, 2]
+    ];
+
+    rastgeleBtn.onclick = function() {
+      if (zamanlayici) clearInterval(zamanlayici);
+      eskiPx1 = null;
+      eskiPx2 = null;
+      var secilen = ornekler[Math.floor(Math.random() * ornekler.length)];
+      x1In.value = secilen[0];
+      v1In.value = secilen[1];
+      x2In.value = secilen[2];
+      v2In.value = secilen[3];
+
+      var d = degerleriAl();
+      sonucKutusu.className = "";
+      sonucKutusu.innerHTML = "Rastgele değerler yüklendi. <b>Başlat</b>'a bas.";
+      sahneyiCiz(0, d, hesapla(d), false);
+    };
+
+    baslatBtn.onclick = function() {
+      if (zamanlayici) clearInterval(zamanlayici);
+      eskiPx1 = null;
+      eskiPx2 = null;
+
+      var d = degerleriAl();
+      var sonuc = hesapla(d);
+      sahneyiCiz(0, d, sonuc, false);
+
+      if (sonuc.bulusur && sonuc.n === 0) {
+        sonucuGoster(d, sonuc);
+        return;
+      }
+
+      baslatBtn.disabled = true;
+      rastgeleBtn.disabled = true;
+      sonucKutusu.className = "";
+      sonucKutusu.innerHTML = "Kangurular zıplıyor...";
+
+      var adim = 0;
+      var hedefAdim = sonuc.bulusur ? Math.min(sonuc.n, 15) : 6;
+
+      zamanlayici = setInterval(function() {
+        adim++;
+        ziplamaAnimasyonu();
+        sahneyiCiz(adim, d, sonuc, true);
+
+        if (adim >= hedefAdim) {
+          clearInterval(zamanlayici);
+          zamanlayici = null;
+          baslatBtn.disabled = false;
+          rastgeleBtn.disabled = false;
+          sonucuGoster(d, sonuc);
+        }
+      }, 480);
+    };
+  </script>
+
+</body>
+</html>
