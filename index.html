@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C1A17'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%23FBF9F4' font-family='Arial, sans-serif' font-size='28' font-weight='700'%3ENS%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FF5D8F' stroke='%231B1B1B' stroke-width='4'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%231B1B1B' font-family='Arial, sans-serif' font-size='26' font-weight='900'%3ENS%3C/text%3E%3C/svg%3E">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Ne Sin Sen? — Kısa, saçma, fazla doğru testler</title>
     <meta name="description" content="Red flag'ini, mutfak eşyanı, takımdaki rolünü, tatil tipini öğren. Her test 10 soru, sonuçlar kasıtlı olarak acımasız.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Rubik:ital,wght@0,400;0,500;0,700;1,400&subset=latin-ext&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 </head>
@@ -17,15 +17,15 @@
     <div class="ticker-bar">
         <div class="ticker-track">
             <span>50 test, hepsi 10 soru</span>
-            <span>/</span>
+            <span class="ticker-sep">/</span>
             <span>İlişkide hangi red flag'sin? günün testi</span>
-            <span>/</span>
+            <span class="ticker-sep">/</span>
             <span>Hangi mutfak eşyasısın?</span>
-            <span>/</span>
+            <span class="ticker-sep">/</span>
             <span>Takımdaki hangi oyuncu tipisin?</span>
-            <span>/</span>
+            <span class="ticker-sep">/</span>
             <span>50 test, hepsi 10 soru</span>
-            <span>/</span>
+            <span class="ticker-sep">/</span>
             <span>İlişkide hangi red flag'sin? günün testi</span>
         </div>
     </div>
@@ -37,7 +37,7 @@
                     <span class="logo-badge">NS</span>
                     <span class="logo-text">nesinsen<span class="logo-dot">.com.tr</span></span>
                 </a>
-                <a href="kanguru-testi.html" target="_blank" class="btn-kanguru">Kanguru Testi</a>
+                <a href="kangurular-demo.html" target="_blank" class="btn-kanguru">Kanguru Testi</a>
                 <span class="creator-credit">Created by Muembo &amp; Manitseptik</span>
             </div>
              
@@ -55,17 +55,15 @@
             <div class="hero-main-card" id="featuredTestCard">
                 <div class="hero-tags">
                     <span class="tag tag-hot">Günün testi</span>
-                    <span class="tag tag-cat">İlişki</span>
+                    <span class="tag tag-cat" id="dailyCategoryTag"></span>
                 </div>
-                <h1 class="hero-title">İlişkide hangi red flag'sin?</h1>
-                <p class="hero-desc">
-                    "Ben çok sakin biriyim ya" deyip gece üçte son görülmesine bakanlardan mısın, yoksa mesajı görüp altı saat sonra "uyuyakalmışım" yazanlardan mı? Dürüst cevap ver.
-                </p>
+                <h1 class="hero-title" id="dailyTestTitle"></h1>
+                <p class="hero-desc" id="dailyTestDesc"></p>
                 <div class="hero-footer">
-                    <button class="btn-primary btn-lg" onclick="startTest('iliski-red-flag')">
+                    <button class="btn-primary btn-lg" id="dailyStartBtn" type="button">
                         Başla →
                     </button>
-                    <span class="stat-pill">10 soru · 2 dk</span>
+                    <span class="stat-pill" id="dailyMetaPill"></span>
                 </div>
             </div>
 
@@ -95,7 +93,7 @@
 
         <section class="tests-section">
             <div class="section-head">
-                <h2 id="gridTitle">Bütün testler</h2>
+                <h2 id="gridTitle"><span class="highlight">Bütün testler</span></h2>
                 <span class="count-badge" id="testCount">0 test</span>
             </div>
             <div class="tests-grid" id="testsGrid"></div>
@@ -107,7 +105,14 @@
         <div class="quiz-wrapper">
             <div class="quiz-top-bar">
                 <button class="btn-back" id="backToHomeBtn">← Geri dön</button>
-                <span class="quiz-cat-label" id="quizCategoryBadge">Kategori</span>
+                <div class="quiz-header-meta">
+                    <span class="quiz-cat-label" id="quizCategoryBadge">Kategori</span>
+                    <span class="random-origin-badge hidden" id="quizRandomBadge">🎲 Rastgele</span>
+                </div>
+            </div>
+
+            <div class="quiz-title-banner">
+                <h1 class="quiz-active-title" id="quizTestTitle"></h1>
             </div>
 
             <div class="progress-container">
