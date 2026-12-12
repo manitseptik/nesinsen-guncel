@@ -33,29 +33,32 @@
     <header class="navbar">
         <div class="container nav-inner">
             <div class="brand-group">
-    <a href="#" class="logo" id="logoBtn">
-        <span class="logo-badge">NS</span>
-        <span class="logo-text">nesinsen<span class="logo-dot">.com.tr</span></span>
-    </a>
-    <!-- <a href="kanguru-testi.html" target="_blank" class="btn-kanguru">Kanguru Testi</a> -->
-    <span class="creator-credit">Created by Muembo &amp; Manitseptik</span>
-</div>
+                <a href="#" class="logo" id="logoBtn">
+                    <span class="logo-badge">NS</span>
+                    <span class="logo-text">nesinsen<span class="logo-dot">.com.tr</span></span>
+                </a>
+                <!-- <a href="kanguru-testi.html" target="_blank" class="btn-kanguru">Kanguru Testi</a> -->
+                <span class="creator-credit">Created by Muembo &amp; Manitseptik</span>
+            </div>
 
-<div class="nav-actions">
-    <button class="btn-emoji-nav" id="openEmojiBtn" title="Emojiyle Dizi, Film ve Şarkı Bul">
-        🎬 Emoji Bulmaca
-    </button>
-    <button class="btn-wordle-nav" id="openWordleBtn" title="5 harfli kelime oyunu oyna">
-        🟩 Kelime Oyunu
-    </button>
-    <button class="btn-random" id="randomTestBtn" title="Rastgele bir test aç">
-        Rastgele test
-    </button>
-    <button class="btn-hl-nav" id="openHlBtn" title="Altı mı Üstü mü oyna">
-        📈 Altı mı Üstü mü?
-    </button>
-</div>
-        
+            <div class="nav-actions">
+                <button class="btn-emoji-nav" id="openEmojiBtn" title="Emojiyle Dizi, Film ve Şarkı Bul">
+                    🎬 Emoji Bulmaca
+                </button>
+                <button class="btn-wordle-nav" id="openWordleBtn" title="5 harfli kelime oyunu oyna">
+                    🟩 Kelime Oyunu
+                </button>
+                <button class="btn-random" id="randomTestBtn" title="Rastgele bir test aç">
+                    Rastgele test
+                </button>
+                <button class="btn-hl-nav" id="openHlBtn" title="Altı mı Üstü mü oyna">
+                    📈 Altı mı Üstü mü?
+                </button>
+                <button type="button" class="btn-auction-nav" id="openAuctionBtn" title="20$ bütçeyle 2 kişilik açık arttırma oyna">
+                    🔨 20$ Açık Arttırma
+                </button>
+            </div>
+        </div>
     </header>
 
     <main id="homeView" class="container">
@@ -200,6 +203,124 @@
         </div>
     </section>
 
+    <!-- 20$ AÇIK ARTTIRMA OYUNU PENCERESİ -->
+    <div id="auctionModal" class="auc-modal hidden" role="dialog" aria-modal="true" aria-labelledby="aucModalTitle">
+        <div class="auc-modal-box">
+            <div class="auc-modal-top">
+                <div class="auc-title-group">
+                    <span class="auc-badge">2 KİŞİLİK · 20$</span>
+                    <h2 id="aucModalTitle">20$ Açık Arttırma</h2>
+                </div>
+                <button type="button" id="closeAuctionBtn" class="auc-close-btn" aria-label="Kapat">✕</button>
+            </div>
+
+            <!-- 1. KURULUM EKRANI -->
+            <div id="aucSetupScreen" class="auc-section">
+                <div class="auc-form-grid">
+                    <label>
+                        <span>1. Oyuncu Adı</span>
+                        <input type="text" id="aucNameA" value="Oyuncu A" maxlength="16" />
+                    </label>
+                    <label>
+                        <span>2. Oyuncu Adı</span>
+                        <input type="text" id="aucNameB" value="Oyuncu B" maxlength="16" />
+                    </label>
+                </div>
+
+                <label class="auc-block-label">
+                    <span>Oyun Konsepti (15 Senaryo)</span>
+                    <select id="aucScenarioSelect"></select>
+                </label>
+
+                <div class="auc-block-label">
+                    <span>Oyun Sonu Hakemi Kim Olsun?</span>
+                    <div id="aucJudgePills" class="auc-pill-group">
+                        <button type="button" class="auc-judge-btn active" data-judge="ai">🤖 Yapay Zekâ Hakem</button>
+                        <button type="button" class="auc-judge-btn" data-judge="manual">🗣️ Kendimiz Karar Vereceğiz</button>
+                    </div>
+                </div>
+
+                <button type="button" id="btnAucStart" class="auc-primary-btn">Açık Arttırmayı Başlat (20$) 🚀</button>
+            </div>
+
+            <!-- 2. OYUN EKRANI -->
+            <div id="aucPlayScreen" class="auc-section hidden">
+                <div class="auc-top-meta">
+                    <span id="aucRoundBadge" class="auc-pill">Kart 1 / 10</span>
+                    <span id="aucStarterBadge" class="auc-pill">Açılış Sırası: Oyuncu A</span>
+                </div>
+
+                <div class="auc-players-bar">
+                    <div id="aucPlayerPanelA" class="auc-player-box">
+                        <div class="auc-p-head">
+                            <strong id="aucLabelNameA">Oyuncu A</strong>
+                            <span id="aucBudgetA" class="auc-budget">20$</span>
+                        </div>
+                        <small id="aucCountA">0/5 Seçim</small>
+                        <div id="aucMiniListA" class="auc-mini-list"></div>
+                    </div>
+
+                    <div id="aucPlayerPanelB" class="auc-player-box">
+                        <div class="auc-p-head">
+                            <strong id="aucLabelNameB">Oyuncu B</strong>
+                            <span id="aucBudgetB" class="auc-budget">20$</span>
+                        </div>
+                        <small id="aucCountB">0/5 Seçim</small>
+                        <div id="aucMiniListB" class="auc-mini-list"></div>
+                    </div>
+                </div>
+
+                <div class="auc-stage-card">
+                    <span id="aucCardCat" class="auc-cat-tag">Kategori</span>
+                    <div id="aucCardEmoji" class="auc-emoji">🥫</div>
+                    <h3 id="aucCardTitle">Kart Başlığı</h3>
+                    <p id="aucCardDesc">Açıklama</p>
+                </div>
+
+                <div id="aucAutoNotice" class="auc-notice hidden"></div>
+
+                <div class="auc-bidding-panel">
+                    <div id="aucBidStatus" class="auc-bid-status">Açılış bekleniyor...</div>
+                    <div id="aucTurnPrompt" class="auc-turn-prompt">Sıra: Oyuncu A</div>
+                    <div id="aucBidButtonsRow" class="auc-bid-buttons"></div>
+                    <button type="button" id="btnAucConcede" class="auc-pass-btn hidden">Çekil</button>
+                </div>
+            </div>
+
+            <!-- 3. SONUÇ & HAKEM EKRANI -->
+            <div id="aucResultScreen" class="auc-section hidden">
+                <div id="aucVerdictBox" class="auc-verdict-box hidden"></div>
+
+                <div id="aucManualVoteBox" class="auc-manual-box hidden">
+                    <p>Listeleri karşılaştırın ve kazananı seçin:</p>
+                    <div class="auc-vote-btns">
+                        <button type="button" id="btnAucVoteA" class="auc-primary-btn">🏆 Oyuncu A Kazandı</button>
+                        <button type="button" id="btnAucVoteB" class="auc-primary-btn">🏆 Oyuncu B Kazandı</button>
+                        <button type="button" id="btnAucVoteDraw" class="auc-secondary-btn">🤝 Berabere</button>
+                    </div>
+                </div>
+
+                <div class="auc-final-grid">
+                    <div class="auc-final-col">
+                        <h4 id="aucFinalTitleA">Oyuncu A</h4>
+                        <small id="aucFinalMetaA">Kalan: 0$</small>
+                        <ul id="aucFinalListA" class="auc-final-list"></ul>
+                    </div>
+                    <div class="auc-final-col">
+                        <h4 id="aucFinalTitleB">Oyuncu B</h4>
+                        <small id="aucFinalMetaB">Kalan: 0$</small>
+                        <ul id="aucFinalListB" class="auc-final-list"></ul>
+                    </div>
+                </div>
+
+                <div class="auc-result-actions">
+                    <button type="button" id="btnAucShare" class="auc-secondary-btn">📋 Sonucu Kopyala</button>
+                    <button type="button" id="btnAucRestart" class="auc-primary-btn">🔄 Yeni Oyun</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 5 HARFLİ KELİME OYUNU PENCERESİ -->
     <div id="wordleModal" class="wordle-modal hidden" role="dialog" aria-modal="true" aria-labelledby="wordleModalTitle">
         <div class="wordle-modal-box">
@@ -228,7 +349,8 @@
             <div id="wordleKeyboard" class="wordle-keyboard"></div>
         </div>
     </div>
-<!-- ALTI MI ÜSTÜ MÜ OYUNU PENCERESİ -->
+
+    <!-- ALTI MI ÜSTÜ MÜ OYUNU PENCERESİ -->
     <div id="hlModal" class="hl-modal hidden" role="dialog" aria-modal="true" aria-labelledby="hlModalTitle">
         <div class="hl-modal-box">
             <div class="hl-modal-top">
@@ -299,7 +421,8 @@
             </div>
         </div>
     </div>
-<!-- EMOJİYLE DİZİ / FİLM / ŞARKI BULMACA PENCERESİ -->
+
+    <!-- EMOJİYLE DİZİ / FİLM / ŞARKI BULMACA PENCERESİ -->
     <div id="emojiModal" class="em-modal hidden" role="dialog" aria-modal="true" aria-labelledby="emModalTitle">
         <div class="em-modal-box">
             <div class="em-modal-top">
@@ -420,7 +543,8 @@
     <script src="tests.js"></script>
     <script src="app.js"></script>
     <script src="wordle.js"></script>
-<script src="higherlower.js"></script>
-<script src="emojigame.js"></script>
+    <script src="higherlower.js"></script>
+    <script src="emojigame.js"></script>
+    <script src="auctiongame.js"></script>
 </body>
 </html>
