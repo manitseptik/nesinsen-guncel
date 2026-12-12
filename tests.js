@@ -14,23 +14,25 @@ const r = (title, emoji, cardColor, rarity, bestMatch, toxicLevel, desc) =>
 
 // Cevap kombinasyonuna göre geniş sonuç havuzundan kişiye özel sonuç seçer
 function resolveTestResult(test, answers = [], fallbackType = "A") {
-    const pool = Array.isArray(test.extendedResults) && test.extendedResults.length
-        ? test.extendedResults
-        : Object.values(test.results || {});
-    if (!pool.length) return null;
+    // Sadece extendedResults tanımlı testlerde karma havuz hesabı yap
+    if (Array.isArray(test.extendedResults) && test.extendedResults.length) {
+        const pool = test.extendedResults;
+        if (!Array.isArray(answers) || !answers.length) {
+            return (test.results && test.results[fallbackType]) || pool[0];
+        }
 
-    if (!Array.isArray(answers) || !answers.length) {
-        return (test.results && test.results[fallbackType]) || pool[0];
+        const typeWeights = { A: 1, B: 3, C: 5, D: 7 };
+        const score = answers.reduce((sum, ans, idx) => {
+            const key = typeof ans === "string" ? ans : (ans && ans.type) || fallbackType;
+            const w = typeWeights[key] || 2;
+            return sum + w * ((idx % 5) + 1) + idx * 3;
+        }, 0);
+
+        return pool[score % pool.length];
     }
 
-    const typeWeights = { A: 1, B: 3, C: 5, D: 7 };
-    const score = answers.reduce((sum, ans, idx) => {
-        const key = typeof ans === "string" ? ans : (ans && ans.type) || fallbackType;
-        const w = typeWeights[key] || 2;
-        return sum + w * ((idx % 5) + 1) + idx * 3;
-    }, 0);
-
-    return pool[score % pool.length];
+    // Standart testlerde (Haceroğlu testi dahil) gerçekten en çok seçilen sonucu döndür
+    return (test.results && test.results[fallbackType]) || null;
 }
 
 const TESTS_DATA = [
