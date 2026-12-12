@@ -33,20 +33,29 @@
     <header class="navbar">
         <div class="container nav-inner">
             <div class="brand-group">
-                <a href="#" class="logo" id="logoBtn">
-                    <span class="logo-badge">NS</span>
-                    <span class="logo-text">nesinsen<span class="logo-dot">.com.tr</span></span>
-                </a>
-                <a href="kanguru-testi.html" target="_blank" class="btn-kanguru">Kanguru Testi</a>
-                <span class="creator-credit">Created by Muembo &amp; Manitseptik</span>
-            </div>
-             
-            <div class="nav-actions">
-                <button class="btn-random" id="randomTestBtn" title="Rastgele bir test aç">
-                    Rastgele test
-                </button>
-            </div>
-        </div>
+    <a href="#" class="logo" id="logoBtn">
+        <span class="logo-badge">NS</span>
+        <span class="logo-text">nesinsen<span class="logo-dot">.com.tr</span></span>
+    </a>
+    <!-- <a href="kanguru-testi.html" target="_blank" class="btn-kanguru">Kanguru Testi</a> -->
+    <span class="creator-credit">Created by Muembo &amp; Manitseptik</span>
+</div>
+
+<div class="nav-actions">
+    <button class="btn-emoji-nav" id="openEmojiBtn" title="Emojiyle Dizi, Film ve Şarkı Bul">
+        🎬 Emoji Bulmaca
+    </button>
+    <button class="btn-wordle-nav" id="openWordleBtn" title="5 harfli kelime oyunu oyna">
+        🟩 Kelime Oyunu
+    </button>
+    <button class="btn-random" id="randomTestBtn" title="Rastgele bir test aç">
+        Rastgele test
+    </button>
+    <button class="btn-hl-nav" id="openHlBtn" title="Altı mı Üstü mü oyna">
+        📈 Altı mı Üstü mü?
+    </button>
+</div>
+        
     </header>
 
     <main id="homeView" class="container">
@@ -191,6 +200,172 @@
         </div>
     </section>
 
+    <!-- 5 HARFLİ KELİME OYUNU PENCERESİ -->
+    <div id="wordleModal" class="wordle-modal hidden" role="dialog" aria-modal="true" aria-labelledby="wordleModalTitle">
+        <div class="wordle-modal-box">
+            <div class="wordle-modal-top">
+                <div class="wordle-title-group">
+                    <span class="wordle-badge">5 HARF</span>
+                    <h2 id="wordleModalTitle">Kelime Oyunu</h2>
+                </div>
+                <button type="button" class="wordle-close-btn" id="closeWordleBtn" aria-label="Kapat">✕</button>
+            </div>
+
+            <div class="wordle-mode-switch">
+                <button type="button" id="btnWordleDaily" class="w-mode-btn active">Günün Kelimesi</button>
+                <button type="button" id="btnWordleUnlimited" class="w-mode-btn">Sınırsız Mod</button>
+            </div>
+
+            <div id="wordleStatusMsg" class="wordle-status-msg">5 harfli kelimeyi 6 denemede bul!</div>
+
+            <div id="wordleBoard" class="wordle-board"></div>
+
+            <div id="wordleShareBar" class="wordle-share-bar hidden">
+                <button type="button" id="btnWordleShare" class="btn-primary">Sonucu Kopyala 📋</button>
+                <button type="button" id="btnWordleNext" class="btn-secondary">Yeni Kelime →</button>
+            </div>
+
+            <div id="wordleKeyboard" class="wordle-keyboard"></div>
+        </div>
+    </div>
+<!-- ALTI MI ÜSTÜ MÜ OYUNU PENCERESİ -->
+    <div id="hlModal" class="hl-modal hidden" role="dialog" aria-modal="true" aria-labelledby="hlModalTitle">
+        <div class="hl-modal-box">
+            <div class="hl-modal-top">
+                <div class="hl-title-group">
+                    <span class="hl-badge">SERİ YAP</span>
+                    <h2 id="hlModalTitle">Altı mı Üstü mü?</h2>
+                </div>
+                <button type="button" class="hl-close-btn" id="closeHlBtn" aria-label="Kapat">✕</button>
+            </div>
+
+            <div class="hl-stats-bar">
+                <span class="hl-stat-pill">Seri: <strong id="hlCurrentStreak">0</strong></span>
+                <span class="hl-stat-pill hl-best">Rekor: <strong id="hlBestStreak">0</strong></span>
+            </div>
+
+            <div class="hl-cat-pills" id="hlCategoryPills">
+                <button type="button" class="hl-cat-btn active" data-cat="all">Karışık</button>
+                <button type="button" class="hl-cat-btn" data-cat="nufus">Nüfus</button>
+                <button type="button" class="hl-cat-btn" data-cat="dizi">Dizi &amp; Film</button>
+                <button type="button" class="hl-cat-btn" data-cat="spor">Spor</button>
+                <button type="button" class="hl-cat-btn" data-cat="cografya">Coğrafya</button>
+                <button type="button" class="hl-cat-btn" data-cat="kultur">Kültür</button>
+            </div>
+
+            <div class="hl-arena" id="hlArena">
+                <!-- Üst Kart (Bilinen Değer) -->
+                <div class="hl-card hl-card-known">
+                    <div class="hl-card-meta">
+                        <span class="hl-cat-tag" id="hlLeftCat">Kategori</span>
+                        <span class="hl-sub" id="hlLeftSub">Alt bilgi</span>
+                    </div>
+                    <h3 class="hl-item-title" id="hlLeftTitle">-</h3>
+                    <div class="hl-value-box">
+                        <span class="hl-value" id="hlLeftValue">0</span>
+                        <span class="hl-unit" id="hlLeftUnit">birim</span>
+                    </div>
+                </div>
+
+                <div class="hl-vs-divider">
+                    <span class="hl-vs-badge" id="hlVsBadge">VS</span>
+                </div>
+
+                <!-- Alt Kart (Tahmin Edilecek Değer) -->
+                <div class="hl-card hl-card-challenger" id="hlRightCard">
+                    <div class="hl-card-meta">
+                        <span class="hl-cat-tag" id="hlRightCat">Kategori</span>
+                        <span class="hl-sub" id="hlRightSub">Alt bilgi</span>
+                    </div>
+                    <h3 class="hl-item-title" id="hlRightTitle">-</h3>
+
+                    <div id="hlGuessControls" class="hl-guess-controls">
+                        <button type="button" class="hl-btn-higher" id="btnHlHigher">▲ Üstü</button>
+                        <button type="button" class="hl-btn-lower" id="btnHlLower">▼ Altı</button>
+                    </div>
+
+                    <div id="hlRevealBox" class="hl-value-box hidden">
+                        <span class="hl-value" id="hlRightValue">0</span>
+                        <span class="hl-unit" id="hlRightUnit">birim</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hlFactBox" class="hl-fact-box hidden"></div>
+
+            <div id="hlGameOverBar" class="hl-gameover-bar hidden">
+                <button type="button" class="btn-primary" id="btnHlRestart">Tekrar Oyna ↻</button>
+                <button type="button" class="btn-secondary" id="btnHlShare">Skoru Kopyala 📋</button>
+            </div>
+        </div>
+    </div>
+<!-- EMOJİYLE DİZİ / FİLM / ŞARKI BULMACA PENCERESİ -->
+    <div id="emojiModal" class="em-modal hidden" role="dialog" aria-modal="true" aria-labelledby="emModalTitle">
+        <div class="em-modal-box">
+            <div class="em-modal-top">
+                <div class="em-title-group">
+                    <span class="em-badge">POPÜLER KÜLTÜR</span>
+                    <h2 id="emModalTitle">Emoji Bulmaca</h2>
+                </div>
+                <button type="button" class="em-close-btn" id="closeEmojiBtn" aria-label="Kapat">✕</button>
+            </div>
+
+            <div class="em-stats-bar">
+                <span class="em-stat-pill">Seri: <strong id="emCurrentStreak">0</strong></span>
+                <span class="em-stat-pill em-best">Rekor: <strong id="emBestStreak">0</strong></span>
+                <span class="em-stat-pill em-lives" id="emLivesDisplay">❤️❤️❤️</span>
+            </div>
+
+            <div class="em-cat-pills" id="emCategoryPills">
+                <button type="button" class="em-cat-btn active" data-cat="all">Karışık</button>
+                <button type="button" class="em-cat-btn" data-cat="turk-dizi">Türk Dizisi</button>
+                <button type="button" class="em-cat-btn" data-cat="turk-film">Türk Filmi</button>
+                <button type="button" class="em-cat-btn" data-cat="yabanci">Yabancı Dizi/Film</button>
+                <button type="button" class="em-cat-btn" data-cat="sarki">Şarkı</button>
+            </div>
+
+            <div class="em-stage-card" id="emStageCard">
+                <div class="em-stage-meta">
+                    <span class="em-cat-tag" id="emCatTag">Kategori</span>
+                    <span class="em-q-num" id="emQuestionNum">Soru #1</span>
+                </div>
+
+                <div class="em-emojis-display" id="emEmojisDisplay" aria-label="Emoji ipuçları">
+                    🎬🍿📺
+                </div>
+
+                <div class="em-hint-box hidden" id="emHintBox"></div>
+                <div class="em-feedback-box hidden" id="emFeedbackBox"></div>
+
+                <!-- Yazarak Tahmin Alanı -->
+                <form class="em-input-form" id="emInputForm" autocomplete="off">
+                    <input
+                        type="text"
+                        id="emAnswerInput"
+                        class="em-answer-input"
+                        placeholder="Dizi, film veya şarkı adını yaz..."
+                    />
+                    <button type="submit" class="em-submit-btn" id="emSubmitBtn">Tahmin Et</button>
+                </form>
+
+                <!-- 4 Şıklı Joker Alanı -->
+                <div class="em-options-grid hidden" id="emOptionsGrid"></div>
+
+                <!-- Yardımcı Butonlar -->
+                <div class="em-helper-bar" id="emHelperBar">
+                    <button type="button" class="em-helper-btn" id="btnEmHint">💡 İpucu Aç</button>
+                    <button type="button" class="em-helper-btn" id="btnEmChoices">🔠 4 Şık Göster</button>
+                    <button type="button" class="em-helper-btn em-pass" id="btnEmSkip">Pas Geç ⏭</button>
+                </div>
+            </div>
+
+            <div class="em-gameover-bar hidden" id="emGameOverBar">
+                <button type="button" class="btn-primary" id="btnEmRestart">Tekrar Oyna ↻</button>
+                <button type="button" class="btn-secondary" id="btnEmShare">Skoru Kopyala 📋</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast hidden">Kopyalandı</div>
 
     <footer class="site-footer">
@@ -244,5 +419,8 @@
 
     <script src="tests.js"></script>
     <script src="app.js"></script>
+    <script src="wordle.js"></script>
+<script src="higherlower.js"></script>
+<script src="emojigame.js"></script>
 </body>
 </html>
