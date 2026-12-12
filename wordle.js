@@ -1,0 +1,557 @@
+(function () {
+    const RAW_WORDS = [
+        // A
+        "ABİDE", "ABONE", "ACABA", "ACELE", "ACEMİ", "ACILI", "AÇLIK", "ADALE", "ADRES", "AFYON",
+        "AHBAP", "AHENK", "AHLAK", "AHŞAP", "AİDAT", "AJANS", "AKICI", "AKRAN", "AKREP", "AKŞAM",
+        "AKTİF", "AKTÖR", "ALARM", "ALBÜM", "ALÇAK", "ALENİ", "ALICI", "ALKOL", "ALMAN", "ALTIN",
+        "AMBAR", "AMİGO", "AMPUL", "ANCAK", "ANİME", "ANKET", "ANLAM", "ANLIK", "ANTEN", "ANTİK",
+        "APTAL", "ARABA", "ARACI", "ARAZİ", "ARIZA", "ARMUT", "ARŞİV", "ARTIK", "ARTIŞ", "ASABİ",
+        "ASİST", "ASKER", "ASLAN", "ASTAR", "AŞAMA", "AŞURE", "ATAMA", "ATLET", "AVANS", "AVARE",
+        "AVİZE", "AYGIR", "AYGIT", "AYLAK", "AYLIK", "AYRAN", "AYRIK", "AYRIM", "AZAMİ", "AZGIN",
+        // B
+        "BACAK", "BADEM", "BAGAJ", "BAĞCI", "BAĞIŞ", "BAĞLI", "BAHAR", "BAHÇE", "BAHİS", "BAKAN",
+        "BAKIR", "BAKIŞ", "BAKLA", "BALIK", "BALON", "BALTA", "BAMYA", "BANKA", "BANYO", "BARAJ",
+        "BARAK", "BARIŞ", "BASIN", "BASKI", "BASMA", "BAŞAK", "BAŞKA", "BAŞLI", "BATAK", "BATIK",
+        "BAVUL", "BAYAN", "BAYAT", "BAYIR", "BEBEK", "BEDEL", "BEDEN", "BEKAR", "BEKÇİ", "BELGE",
+        "BELKİ", "BELLİ", "BENİZ", "BERAT", "BESİN", "BESTE", "BEŞİK", "BETER", "BETON", "BEYAN",
+        "BEYAZ", "BEYİN", "BIÇAK", "BİBER", "BİÇİM", "BİDON", "BİLET", "BİLGE", "BİLGİ", "BİLİM",
+        "BİNEK", "BİRAZ", "BİREY", "BİRİM", "BİTKİ", "BİTİŞ", "BOĞAZ", "BOHÇA", "BOMBA", "BORSA",
+        "BOYUT", "BOZUK", "BÖCEK", "BÖLGE", "BÖLÜM", "BÖREK", "BRANŞ", "BRONZ", "BUCAK", "BUÇUK",
+        "BUHAR", "BUKET", "BULGU", "BULUT", "BURCU", "BURUN", "BUZLU", "BÜTÇE", "BÜTÜN", "BÜYÜK",
+        // C - Ç
+        "CADDE", "CAHİL", "CAMCI", "CAMİA", "CANAN", "CANLI", "CASUS", "CAZİP", "CEBİR", "CELSE",
+        "CEMRE", "CEPHE", "CESET", "CESUR", "CEVAP", "CEVİZ", "CİDDİ", "CİĞER", "CİHAZ", "CİLVE",
+        "CİMRİ", "CİVAR", "COŞKU", "CÜMLE", "CÜSSE", "ÇABUK", "ÇADIR", "ÇAĞRI", "ÇAKAL", "ÇAKIL",
+        "ÇAKIR", "ÇAKMA", "ÇALGI", "ÇALIM", "ÇAMUR", "ÇANAK", "ÇANTA", "ÇAPUT", "ÇARIK", "ÇARPI",
+        "ÇARŞI", "ÇATAL", "ÇATIK", "ÇAVUŞ", "ÇAYCI", "ÇAYIR", "ÇEHRE", "ÇEKİÇ", "ÇEKİM", "ÇEKİŞ",
+        "ÇELİK", "ÇELME", "ÇEMEN", "ÇEREZ", "ÇEŞİT", "ÇEŞME", "ÇETİN", "ÇEVİK", "ÇEVRE", "ÇEYİZ",
+        "ÇIĞIR", "ÇIKAR", "ÇIKIK", "ÇIKMA", "ÇINAR", "ÇIRAK", "ÇİÇEK", "ÇİFTE", "ÇİLEK", "ÇİMEN",
+        "ÇİNKO", "ÇİROZ", "ÇİZGİ", "ÇİZİK", "ÇİZİM", "ÇİZME", "ÇOBAN", "ÇOCUK", "ÇOĞUL", "ÇOKÇA",
+        "ÇOLAK", "ÇORAP", "ÇORBA", "ÇÖKÜŞ", "ÇÖREK", "ÇÖZÜM", "ÇUBUK", "ÇUKUR", "ÇUVAL", "ÇÜNKÜ",
+        // D
+        "DAĞCI", "DAHİL", "DAİMA", "DAİRE", "DAKİK", "DALAK", "DALGA", "DALIŞ", "DAMAK", "DAMAR",
+        "DAMAT", "DAMGA", "DAMLA", "DARBE", "DAVAR", "DAVET", "DAYAK", "DEFNE", "DEĞER", "DEĞİL",
+        "DEĞİM", "DEKAN", "DEKOR", "DELİK", "DELİL", "DEMET", "DEMİR", "DEMLİ", "DENEY", "DENGE",
+        "DENİZ", "DERBİ", "DERGİ", "DERİN", "DERYA", "DESEN", "DESTE", "DETAY", "DEVAM", "DEVİR",
+        "DEYİM", "DİBEK", "DİCLE", "DİKEN", "DİKEY", "DİKİŞ", "DİLEK", "DİLİM", "DİREK", "DİSKO",
+        "DİŞÇİ", "DİŞLİ", "DİYAR", "DİYET", "DİZEL", "DİZGE", "DİZİN", "DOĞAL", "DOĞAN", "DOĞMA",
+        "DOĞRU", "DOĞUM", "DOĞUŞ", "DOKUZ", "DOLAP", "DOLGU", "DOLMA", "DOMUZ", "DONUK", "DOSYA",
+        "DOYUM", "DÖKÜM", "DÖNEM", "DÖNER", "DÖNÜŞ", "DÖŞEK", "DÖVİZ", "DÖVME", "DRAMA", "DUDAK",
+        "DUMAN", "DURAK", "DURUM", "DUVAR", "DUYGU", "DUYUM", "DÜĞME", "DÜĞÜM", "DÜĞÜN", "DÜMEN",
+        "DÜNYA", "DÜRÜM", "DÜŞES", "DÜŞÜK", "DÜŞÜŞ", "DÜZEN", "DÜZEY",
+        // E
+        "EBEDİ", "ECDAT", "EDEBİ", "EFEKT", "EFSUN", "EGZOZ", "EKİCİ", "EKLEM", "EKMEK", "EKRAN",
+        "EKSEN", "EKSİK", "ELBET", "ELDEN", "ELEME", "ELMAS", "EMARE", "EMLAK", "EMSAL", "ENDER",
+        "ENFES", "ENGEL", "ENGİN", "ENKAZ", "ENLEM", "ERBAŞ", "ERDEM", "ERGEN", "ERGİN", "ERİME",
+        "ERKEK", "ERKEN", "ERKİN", "ERLİK", "ERZAK", "ESANS", "ESKİZ", "ESMER", "ESNAF", "ESNEK",
+        "EŞARP", "EŞLİK", "EŞSİZ", "ETKEN", "ETKİN", "ETLİK", "ETRAF", "EVHAM", "EVLAT", "EVRAK",
+        "EVREN", "EVRİM", "EYLEM", "EYLÜL", "EZBER", "EZGİN",
+        // F
+        "FACİA", "FAHİŞ", "FAİDE", "FAKİR", "FALAN", "FALEZ", "FANUS", "FARAŞ", "FASIL", "FATİH",
+        "FAYDA", "FAZLA", "FECİR", "FELAH", "FENER", "FERAH", "FERDİ", "FESAT", "FETİH", "FEYİZ",
+        "FIKRA", "FIRÇA", "FIRIN", "FIRKA", "FITIK", "FİDAN", "FİDYE", "FİGÜR", "FİKİR", "FİLİZ",
+        "FİNAL", "FİRAR", "FİRMA", "FİSKE", "FİŞEK", "FİTİL", "FİTNE", "FİYAT", "FİZİK", "FLÖRT",
+        "FOLYO", "FORMA", "FORUM", "FOSİL", "FUHUŞ",
+        // G
+        "GAFİL", "GALİP", "GALON", "GAMZE", "GARAJ", "GARİP", "GAZAP", "GAZEL", "GAZOZ", "GEÇEN",
+        "GEÇER", "GEÇİM", "GEÇİŞ", "GEÇİT", "GEDİK", "GELEN", "GELİN", "GELİR", "GELİŞ", "GENEL",
+        "GENİŞ", "GERGİ", "GEYİK", "GEZİŞ", "GİYİM", "GİZEM", "GİZLİ", "GOLCÜ", "GONCA", "GÖBEK",
+        "GÖÇER", "GÖÇÜK", "GÖĞÜS", "GÖKÇE", "GÖLGE", "GÖNÜL", "GÖREV", "GÖRGÜ", "GÖRME", "GÖRÜŞ",
+        "GÖVDE", "GÖZDE", "GÖZLÜ", "GURUR", "GÜBRE", "GÜÇLÜ", "GÜDÜM", "GÜFTE", "GÜLME", "GÜLÜŞ",
+        "GÜMÜŞ", "GÜNAH", "GÜNCE", "GÜNEŞ", "GÜNEY", "GÜREŞ", "GÜVEN", "GÜZEL",
+        // H
+        "HABER", "HABİS", "HACİM", "HACİZ", "HADİS", "HAFIZ", "HAFİF", "HAFTA", "HAKEM", "HAKİM",
+        "HAKLI", "HALAY", "HALEN", "HALİS", "HALKA", "HAMAK", "HAMAM", "HAMLE", "HAMUR", "HANCI",
+        "HANDE", "HANGİ", "HANIM", "HAPİS", "HARAP", "HARBİ", "HAREM", "HARİÇ", "HASAR", "HASAT",
+        "HASET", "HASIR", "HASIM", "HASTA", "HAŞİN", "HATIR", "HATİP", "HATTA", "HAVLU", "HAVUÇ",
+        "HAVUZ", "HAYAL", "HAYAT", "HAYIR", "HAYLİ", "HAZAN", "HAZIR", "HAZİN", "HAZNE", "HEDEF",
+        "HEKİM", "HELAL", "HELVA", "HEMEN", "HENÜZ", "HEPSİ", "HESAP", "HEVES", "HEYBE", "HEYET",
+        "HIZIR", "HIZLI", "HİCAP", "HİCAZ", "HİLAF", "HİLAL", "HİNDİ", "HİSSE", "HİTAP", "HOKKA",
+        "HOROZ", "HOŞAF", "HOŞÇA", "HUKUK", "HURDA", "HURMA", "HUSUS", "HUZUR", "HÜCRE", "HÜCUM",
+        "HÜKÜM", "HÜNER", "HÜZÜN",
+        // I - İ
+        "IĞDIR", "ILGIN", "ILICA", "IRMAK", "ISLIK", "ISRAR", "ISSIZ", "İBARE", "İBLİS", "İBRET",
+        "İÇERİ", "İÇLİK", "İÇSEL", "İÇTEN", "İDAME", "İDARE", "İDDİA", "İDEAL", "İFADE", "İFFET",
+        "İFLAS", "İFTAR", "İHALE", "İHBAR", "İHLAL", "İHMAL", "İHSAN", "İHTAR", "İKLİM", "İKMAL",
+        "İKRAM", "İKRAR", "İKSİR", "İLAVE", "İLERİ", "İLETİ", "İLHAM", "İLKEL", "İLLET", "İLMİK",
+        "İMKAN", "İNANÇ", "İNCİR", "İNFAZ", "İNKAR", "İNSAF", "İNSAN", "İPLİK", "İPTAL", "İPUCU",
+        "İRADE", "İRFAN", "İRONİ", "İSHAL", "İSKAN", "İSPAT", "İSRAF", "İSTEK", "İSTEM", "İSYAN",
+        "İŞGAL", "İŞLEM", "İŞLEV", "İŞTAH", "İTAAT", "İTHAF", "İTHAL", "İTHAM", "İYİCE", "İZLEM",
+        // J - K
+        "JAPON", "JİLET", "JOKER", "KABAK", "KABAN", "KABİN", "KABİR", "KABLO", "KABUK", "KABUL",
+        "KAÇAK", "KAÇIK", "KAÇIŞ", "KADAR", "KADEH", "KADEM", "KADER", "KADIN", "KADİM", "KADİR",
+        "KADRO", "KAFES", "KAĞIT", "KAHIR", "KAHİN", "KAHVE", "KAİDE", "KAKAO", "KALAN", "KALAS",
+        "KALAY", "KALÇA", "KALEM", "KALFA", "KALIN", "KALIP", "KALIŞ", "KAMÇI", "KAMER", "KAMIŞ",
+        "KANAL", "KANAT", "KANCA", "KANIT", "KANUN", "KAPAK", "KAPAN", "KAPLI", "KAPMA", "KARAR",
+        "KARGA", "KARGO", "KARIN", "KARIŞ", "KARMA", "KARNE", "KARŞI", "KASAP", "KASET", "KASIK",
+        "KASIM", "KASIT", "KASKO", "KAŞAR", "KAŞIK", "KATAR", "KATIK", "KATIL", "KATİP", "KATKI",
+        "KATLI", "KATMA", "KAVAK", "KAVAL", "KAVGA", "KAVİM", "KAVİS", "KAVUK", "KAVUN", "KAVUŞ",
+        "KAYAK", "KAYGI", "KAYIK", "KAYIP", "KAYIŞ", "KAYIT", "KAYMA", "KAZAK", "KAZAN", "KAZIK",
+        "KAZMA", "KEBAP", "KEDER", "KEFİL", "KEFİR", "KEKİK", "KELEK", "KEMAL", "KEMAN", "KEMER",
+        "KEMİK", "KENAR", "KENDİ", "KENEF", "KEPÇE", "KEPEK", "KEREM", "KESAT", "KESİK", "KESİM",
+        "KESİN", "KESİR", "KESKİ", "KEŞİF", "KEŞKE", "KETEN", "KEYİF", "KIDEM", "KILIÇ", "KILIF",
+        "KILIK", "KIRIK", "KIRIM", "KIRMA", "KISAS", "KISIK", "KISIM", "KISIR", "KISIT", "KISMA",
+        "KISMİ", "KISSA", "KIŞLA", "KIYAK", "KIYAM", "KIYAS", "KIYMA", "KIZAK", "KIZIK", "KIZIL",
+        "KIZMA", "KİBAR", "KİBİR", "KİLER", "KİLİM", "KİLİS", "KİLİT", "KİMYA", "KİRAZ", "KİREÇ",
+        "KİRİŞ", "KİRLİ", "KİRPİ", "KİTAP", "KİTLE", "KLİMA", "KOBAY", "KOÇAN", "KOKUŞ", "KOLAJ",
+        "KOLAY", "KOLEJ", "KOLİK", "KOLON", "KOLYE", "KOMİK", "KOMŞU", "KOMUT", "KONAK", "KONDU",
+        "KONİK", "KONUK", "KONUM", "KONUŞ", "KONUT", "KONYA", "KOPÇA", "KOPMA", "KOPUK", "KOPYA",
+        "KORKU", "KORNA", "KORSE", "KORUK", "KOŞUL", "KOŞUM", "KOŞUŞ", "KOTON", "KOVAN", "KOYAK",
+        "KOYUN", "KOZAK", "KÖFTE", "KÖHNE", "KÖKEN", "KÖKLÜ", "KÖMÜR", "KÖPEK", "KÖPRÜ", "KÖPÜK",
+        "KÖRÜK", "KÖYLÜ", "KREDİ", "KREMA", "KROKİ", "KROŞE", "KUBBE", "KUCAK", "KUKLA", "KULAÇ",
+        "KULAK", "KULİS", "KULÜP", "KUMAR", "KUMAŞ", "KUMRU", "KUPON", "KURAL", "KURAM", "KURGU",
+        "KURMA", "KURNA", "KURUL", "KURUM", "KURUŞ", "KUSUR", "KUŞAK", "KUŞÇU", "KUŞKU", "KUTLU",
+        "KUTUP", "KUZEY", "KÜÇÜK", "KÜFLÜ", "KÜFÜR", "KÜLAH", "KÜLÇE", "KÜLOT", "KÜMES", "KÜNYE",
+        "KÜREK", "KÜRSÜ", "KÜSKÜ", "KÜSME", "KÜSÜR", "KÜTÜK",
+        // L - M
+        "LAÇKA", "LADİN", "LAKAP", "LAKİN", "LAMBA", "LANET", "LAZIM", "LEĞEN", "LEHÇE", "LEHİM",
+        "LEVHA", "LEZİZ", "LİDER", "LİMAN", "LİMON", "LİSAN", "LİSTE", "LİTRE", "LOKAL", "LOKMA",
+        "LOKUM", "LÖSEM", "LÜGAT", "LÜZUM", "MABET", "MACUN", "MADDE", "MADEM", "MADEN", "MAFYA",
+        "MAHAL", "MAHİR", "MAHUR", "MAKAM", "MAKAS", "MAKET", "MAKRO", "MAKSİ", "MAKUL", "MALİK",
+        "MALUM", "MAMUL", "MANAV", "MANDA", "MANGA", "MANİA", "MANTI", "MANTO", "MARAZ", "MARKA",
+        "MARTI", "MARUL", "MASAJ", "MASAL", "MASKE", "MASUM", "MATEM", "MAYIN", "MAYIS", "MAZOT",
+        "MEBUS", "MECAL", "MECAZ", "MEDYA", "MEĞER", "MEKAN", "MEKİK", "MELEK", "MELEZ", "MEMUR",
+        "MERAK", "MERCİ", "MERİH", "MERMİ", "MESAİ", "MESAJ", "MESEL", "MEŞİN", "MEŞRU", "METAL",
+        "METİN", "METOT", "METRO", "MEVKİ", "MEYVE", "MEZAR", "MEZAT", "MEZUN", "MISIR", "MISRA",
+        "MİDYE", "MİKRO", "MİLAT", "MİLLİ", "MİMAR", "MİMİK", "MİNİK", "MİRAS", "MİSAL", "MİZAH",
+        "MİZAN", "MOBİL", "MODEL", "MODEM", "MONTE", "MORAL", "MORUK", "MOTEL", "MOTİF", "MOTOR",
+        "MUCİP", "MUCİT", "MUĞLA", "MUHİT", "MUKİM", "MUMCU", "MUMYA", "MURAT", "MUSKA", "MUTLU",
+        "MUZİP", "MÜBAH", "MÜDÜR", "MÜHİM", "MÜHÜR", "MÜJDE", "MÜMİN", "MÜZİK",
+        // N - O - Ö
+        "NABIZ", "NADİR", "NAĞME", "NAKİL", "NAKİT", "NAKIŞ", "NALAN", "NAMAZ", "NAMLU", "NAMUS",
+        "NARİN", "NASIL", "NASİP", "NAZAR", "NAZİK", "NAZLI", "NEDEN", "NEFES", "NEFİS", "NEHİR",
+        "NEMLİ", "NESİL", "NESNE", "NEZİH", "NEZLE", "NİÇİN", "NİFAK", "NİHAİ", "NİKAH", "NİKEL",
+        "NİMET", "NİNNİ", "NİSAN", "NİŞAN", "NİTEL", "NİYET", "NİZAM", "NODÜL", "NOKTA", "NOTER",
+        "NÖBET", "NÜANS", "NÜFUS", "NÜFUZ", "NÜKTE", "OBRUK", "ODACI", "OĞLAK", "OĞLAN", "OKTAV",
+        "OKUMA", "OLASI", "OLGUN", "OLMAK", "OMLET", "ONLUK", "OPTİK", "ORADA", "ORALI", "ORGAN",
+        "ORMAN", "ORTAK", "ORTAM", "OTLAK", "OYALI", "OYMAK", "OYNAK", "ÖDEME", "ÖDÜNÇ", "ÖĞLEN",
+        "ÖKSÜZ", "ÖLÇEK", "ÖLÇÜM", "ÖNDER", "ÖNERİ", "ÖNLEM", "ÖNLÜK", "ÖRDEK", "ÖRGÜT", "ÖRNEK",
+        "ÖRTÜŞ", "ÖVÜNÇ", "ÖZDEŞ", "ÖZGÜN", "ÖZGÜR", "ÖZLEM", "ÖZLÜK",
+        // P - R
+        "PAGAN", "PAKET", "PALET", "PALTO", "PAMUK", "PANEL", "PANİK", "PAPAZ", "PARÇA", "PARKA",
+        "PARKE", "PARTİ", "PASAK", "PASİF", "PASLI", "PASTA", "PATEN", "PATİK", "PAYDA", "PAZAR",
+        "PEDAL", "PEKİN", "PELİN", "PELÜŞ", "PEMBE", "PENÇE", "PERDE", "PERUK", "PEŞİN", "PETEK",
+        "PINAR", "PİLAV", "PİLİÇ", "PİLOT", "PİPET", "PİŞİK", "PİYAZ", "PİYON", "PİZZA", "PLAKA",
+        "PLAZA", "POLAR", "POLİS", "POMPA", "POSTA", "POŞET", "PRENS", "PROJE", "PROVA", "PUDRA",
+        "PUNTO", "PUSAT", "PÜRÜZ", "RADAR", "RADYO", "RAHAT", "RAHİM", "RAHİP", "RAKAM", "RAKET",
+        "RAKİP", "RAKUN", "RAMAK", "RAMPA", "RANZA", "RAPOR", "RASAT", "RAYİÇ", "REÇEL", "REFAH",
+        "REHİN", "REJİM", "REKOR", "RENDE", "RESİM", "RESMİ", "REŞİT", "REVİR", "REZİL", "RİTİM",
+        "ROBOT", "ROKET", "ROMAN", "RÖTAR", "RUMUZ", "RÜTBE",
+        // S - Ş
+        "SABAH", "SABIK", "SABIR", "SABİT", "SABUN", "SAÇAK", "SAÇIK", "SAÇLI", "SAÇMA", "SADAK",
+        "SADIK", "SAFHA", "SAFİR", "SAFRA", "SAĞCI", "SAĞIM", "SAĞIR", "SAHAF", "SAHAN", "SAHİP",
+        "SAHNE", "SAHTE", "SAHUR", "SAKAL", "SAKAR", "SAKAT", "SAKİN", "SAKIZ", "SAKLI", "SALAK",
+        "SALAM", "SALAŞ", "SALÇA", "SALGI", "SALİM", "SALON", "SALVO", "SAMAN", "SAMİM", "SANAL",
+        "SANAT", "SANCI", "SANIK", "SANKİ", "SANMA", "SAPAN", "SAPIK", "SAPMA", "SARAÇ", "SARAY",
+        "SARGI", "SARIK", "SARIM", "SARIŞ", "SARMA", "SATEN", "SATIR", "SATIŞ", "SATMA", "SAVAŞ",
+        "SAVCI", "SAVMA", "SAYAÇ", "SAYFA", "SAYGI", "SAYIM", "SAYIN", "SAYIŞ", "SAYMA", "SAZAN",
+        "SEANS", "SEBEP", "SEBİL", "SEBZE", "SEÇİM", "SEÇKİ", "SEÇME", "SEDEF", "SEDİR", "SEFER",
+        "SEFİL", "SEFİR", "SEHER", "SEHPA", "SEKİZ", "SEKME", "SELAM", "SELİM", "SEMER", "SEMİH",
+        "SENET", "SEPET", "SERAP", "SERÇE", "SERGİ", "SERİM", "SERİN", "SERME", "SERVİ", "SESLİ",
+        "SEVAP", "SEVDA", "SEVGİ", "SEVİM", "SEVME", "SEYİR", "SEYİS", "SEZGİ", "SEZME", "SEZON",
+        "SICAK", "SIÇAN", "SIFAT", "SIFIR", "SIĞIR", "SIKÇA", "SIKIM", "SIKMA", "SINAV", "SINIF",
+        "SINIR", "SIRAT", "SIRÇA", "SIRIK", "SIRLI", "SIRMA", "SIVIK", "SIZMA", "SİCİL", "SİHİR",
+        "SİKKE", "SİLAH", "SİLGİ", "SİLİK", "SİLME", "SİMAV", "SİMGE", "SİMİT", "SİNEK", "SİNİR",
+        "SİNME", "SİNSİ", "SİPER", "SİREN", "SİRKE", "SİTEM", "SİVİL", "SİVRİ", "SİYAH", "SOFRA",
+        "SOĞAN", "SOĞUK", "SOKAK", "SOKET", "SOKMA", "SOLAK", "SOLCU", "SOLMA", "SOLUK", "SOMON",
+        "SOMUN", "SOMUT", "SONRA", "SONUÇ", "SORGU", "SORMA", "SORUN", "SOSİS", "SOYLU", "SOYMA",
+        "SOYUT", "SÖĞÜT", "SÖKÜK", "SÖKÜM", "SÖNME", "SÖNÜK", "SÖYLE", "SÖZCÜ", "SÖZLÜ", "STANT",
+        "STATÜ", "STRES", "SUBAY", "SUCUK", "SUÇLU", "SUFLE", "SULAK", "SUNAK", "SUNMA", "SUNUM",
+        "SURAT", "SURET", "SUSAM", "SUSMA", "SÜPER", "SÜRAT", "SÜREÇ", "SÜREK", "SÜRGÜ", "SÜRME",
+        "SÜRÜM", "SÜSLÜ", "SÜTÇÜ", "SÜTLÜ", "SÜTUN", "SÜZME", "ŞAFAK", "ŞAHİN", "ŞAHIS", "ŞAHİT",
+        "ŞAİBE", "ŞAKAK", "ŞAMAR", "ŞAPKA", "ŞARAP", "ŞARKI", "ŞAŞMA", "ŞAYET", "ŞEHİR", "ŞEHİT",
+        "ŞEKER", "ŞEKİL", "ŞENLİ", "ŞEREF", "ŞERİT", "ŞIMAR", "ŞİFRE", "ŞİMDİ", "ŞİRİN", "ŞİŞKO",
+        "ŞİŞME", "ŞÖLEN", "ŞUBAT", "ŞÜKRÜ", "ŞÜPHE",
+        // T - U - Ü
+        "TABAK", "TABAN", "TABİİ", "TABİP", "TABLO", "TABUR", "TABUT", "TACİR", "TACİZ", "TAÇLI",
+        "TADIM", "TAFRA", "TAHIL", "TAHİN", "TAHTA", "TAKAS", "TAKAT", "TAKIM", "TAKİP", "TAKKE",
+        "TAKLA", "TAKMA", "TAKSİ", "TALAN", "TALEP", "TALİH", "TALİM", "TALİP", "TAMAM", "TAMİR",
+        "TANIK", "TANIM", "TANIŞ", "TANRI", "TAPMA", "TARAF", "TARAK", "TARIM", "TARİF", "TARİH",
+        "TARLA", "TARTI", "TASMA", "TAŞIT", "TAŞLI", "TAŞMA", "TAŞRA", "TATAR", "TATİL", "TATLI",
+        "TAVAN", "TAVIR", "TAVİZ", "TAVLA", "TAVUK", "TAYFA", "TAYİN", "TEBAA", "TECİL", "TEĞET",
+        "TEHİR", "TEKEL", "TEKER", "TEKİL", "TEKİN", "TEKİR", "TEKME", "TEKNE", "TELAŞ", "TELEF",
+        "TELİF", "TELVE", "TEMAS", "TEMEL", "TEMİN", "TEMİZ", "TEMPO", "TENHA", "TENİS", "TENTE",
+        "TEORİ", "TEPKİ", "TEPME", "TEPSİ", "TERAS", "TEREK", "TERİM", "TERLİ", "TERÖR", "TERZİ",
+        "TESİR", "TESİS", "TESTİ", "TETİK", "TEVBE", "TEYİT", "TEYZE", "TEZAT", "TIBBİ", "TIKAÇ",
+        "TIKIR", "TIKMA", "TIMAR", "TİFÜS", "TİLKİ", "TİNER", "TİPİK", "TİRAJ", "TİRİT", "TİTRE",
+        "TOHUM", "TOKAT", "TOLGA", "TOMAR", "TONAJ", "TONİK", "TOPAÇ", "TOPAK", "TOPAL", "TOPLU",
+        "TOPUK", "TORBA", "TORNA", "TORTU", "TORUN", "TOTAL", "TOZLU", "TÖREN", "TÖRPÜ", "TRAFO",
+        "TRİKO", "TUFAN", "TUGAY", "TUĞLA", "TUHAF", "TULUM", "TURBA", "TURNA", "TURŞU", "TURTA",
+        "TUTAK", "TUTAM", "TUTAR", "TUTKU", "TUTMA", "TUTUK", "TUTUM", "TUTUŞ", "TUVAL", "TUZAK",
+        "TUZCU", "TUZLA", "TUZLU", "TÜMÖR", "TÜNEL", "TÜPLÜ", "TÜREM", "TÜREV", "TÜRKÜ", "TÜRLÜ",
+        "TÜTSÜ", "TÜTÜN", "TÜZEL", "TÜZÜK", "UCUBE", "UÇMAK", "UÇSUZ", "UĞRAK", "UĞRAŞ", "UKALA",
+        "UMMAK", "UMUMİ", "UNSUR", "UNVAN", "URBAN", "USANÇ", "UTANÇ", "UYARI", "UYGAR", "UYGUN",
+        "UYMAK", "UYRUK", "UYSAL", "UZAMA", "UZMAN", "ÜCRET", "ÜÇGEN", "ÜÇLÜK", "ÜLKER", "ÜREME",
+        "ÜRGÜP", "ÜRKEK", "ÜRKME", "ÜSTAT", "ÜSTEL", "ÜSTÜN", "ÜŞÜME", "ÜTÜCÜ", "ÜZGÜN", "ÜZMEK",
+        "ÜZÜCÜ",
+        // V - Y - Z
+        "VAGON", "VAHİM", "VAHİY", "VAHŞİ", "VAKAR", "VAKIF", "VAKİT", "VAKUM", "VALİZ", "VAPUR",
+        "VARAK", "VARIŞ", "VARİL", "VARİS", "VARMA", "VAROŞ", "VASAT", "VASIF", "VATAN", "VATKA",
+        "VEBAL", "VECİZ", "VEFAT", "VEHİM", "VEKİL", "VEREM", "VERGİ", "VERİM", "VERME", "VEZİN",
+        "VEZİR", "VİDEO", "VİLLA", "VİRAJ", "VİRÜS", "VİSAL", "VİŞNE", "VİTES", "VİYOL", "VOKAL",
+        "VOLTA", "VURGU", "VURMA", "VURUŞ", "VÜCUT", "YABAN", "YAĞCI", "YAĞIŞ", "YAĞLI", "YAĞMA",
+        "YAHNİ", "YAKIN", "YAKIŞ", "YAKIT", "YAKMA", "YAKUT", "YALAN", "YALIM", "YALIN", "YALIZ",
+        "YAMAÇ", "YAMAN", "YAMUK", "YANAK", "YANAL", "YANIK", "YANIT", "YANKI", "YANLI", "YANMA",
+        "YAPAY", "YAPIK", "YAPIM", "YAPIŞ", "YAPIT", "YAPMA", "YARAR", "YAREN", "YARGI", "YARIK",
+        "YARIM", "YARIN", "YARIŞ", "YARMA", "YASAK", "YASAL", "YASİN", "YASLI", "YASSI", "YAŞAM",
+        "YAŞIT", "YAŞLI", "YATAK", "YATAY", "YATIK", "YATIM", "YATIŞ", "YATMA", "YAVAN", "YAVAŞ",
+        "YAVER", "YAVRU", "YAYIK", "YAYIM", "YAYIN", "YAYLA", "YAYLI", "YAYMA", "YAZAR", "YAZGI",
+        "YAZIK", "YAZIM", "YAZIN", "YAZIŞ", "YAZIT", "YAZMA", "YEDEK", "YEĞEN", "YELEK", "YELİN",
+        "YEMEK", "YEMİN", "YEMİŞ", "YENGE", "YENGİ", "YENİK", "YENME", "YEREL", "YERLİ", "YERME",
+        "YEŞİL", "YETER", "YETİM", "YETKİ", "YETME", "YIĞIN", "YIĞMA", "YIKIK", "YIKIM", "YIKIŞ",
+        "YIKMA", "YILAN", "YILGI", "YILMA", "YİRMİ", "YİTİK", "YİTİM", "YİTME", "YOBAZ", "YOĞUN",
+        "YOKSA", "YOKUŞ", "YOLCU", "YOLMA", "YONCA", "YONGA", "YORMA", "YORTU", "YORUM", "YOSUN",
+        "YÖNLÜ", "YÖRÜK", "YUDUM", "YUFKA", "YUMRU", "YUMUK", "YUNAN", "YUNUS", "YÜCEL", "YÜKLÜ",
+        "YÜREK", "YÜRÜK", "YÜZDE", "YÜZER", "YÜZEY", "YÜZME", "YÜZÜK", "ZABIT", "ZAFER", "ZAHİR",
+        "ZALİM", "ZAMAN", "ZAMİR", "ZAMLI", "ZANLI", "ZARAR", "ZARİF", "ZATEN", "ZAYIF", "ZEBRA",
+        "ZEHİR", "ZEKAT", "ZEMİN", "ZERRE", "ZEVCE", "ZIMBA", "ZIPIR", "ZIRVA", "ZİFİR", "ZİHİN",
+        "ZİKİR", "ZİNDE", "ZİRAİ", "ZİRVE", "ZİYAN", "ZORBA", "ZORLA", "ZORLU", "ZUHUR", "ZULÜM",
+        "ZÜMRE"
+    ];
+
+    const WORDS = Array.from(
+        new Set(
+            RAW_WORDS
+                .map((w) => w.trim().toLocaleUpperCase("tr-TR"))
+                .filter((w) => /^[A-ZÇĞİÖŞÜ]{5}$/.test(w))
+        )
+    );
+
+    const KEYBOARD_ROWS = [
+        ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
+        ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
+        ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "SİL"]
+    ];
+
+    class NesinsenWordle {
+        constructor() {
+            this.modal = document.getElementById("wordleModal");
+            this.openBtn = document.getElementById("openWordleBtn");
+            this.closeBtn = document.getElementById("closeWordleBtn");
+            this.boardEl = document.getElementById("wordleBoard");
+            this.keyboardEl = document.getElementById("wordleKeyboard");
+            this.statusEl = document.getElementById("wordleStatusMsg");
+            this.shareBar = document.getElementById("wordleShareBar");
+            this.btnDaily = document.getElementById("btnWordleDaily");
+            this.btnUnlimited = document.getElementById("btnWordleUnlimited");
+            this.btnShare = document.getElementById("btnWordleShare");
+            this.btnNext = document.getElementById("btnWordleNext");
+
+            if (!this.modal || !this.openBtn) return;
+
+            this.maxAttempts = 6;
+            this.wordLength = 5;
+            this.mode = "daily";
+            this.evaluationsHistory = [];
+
+            this.bindEvents();
+            this.initGame("daily");
+        }
+
+        getTodayKey() {
+            if (typeof getIstanbulDateKey === "function") {
+                return getIstanbulDateKey(0);
+            }
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        getDailyWord() {
+            const todayKey = this.getTodayKey();
+            if (typeof hashSeedString === "function") {
+                const idx = hashSeedString(`nesinsen-wordle:${todayKey}`) % WORDS.length;
+                return WORDS[idx];
+            }
+            const epoch = new Date(2026, 0, 1).setHours(0, 0, 0, 0);
+            const today = new Date().setHours(0, 0, 0, 0);
+            const diffDays = Math.floor((today - epoch) / (1000 * 60 * 60 * 24));
+            return WORDS[Math.abs(diffDays) % WORDS.length];
+        }
+
+        getRandomWord() {
+            const STORAGE_KEY = "ns_wordle_seen_unlimited";
+            let seen = [];
+            try {
+                seen = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+            } catch (_) {
+                seen = [];
+            }
+
+            let available = WORDS.filter((w) => !seen.includes(w));
+            if (available.length === 0) {
+                seen = [];
+                available = WORDS.slice();
+            }
+
+            const picked = available[Math.floor(Math.random() * available.length)];
+            seen.push(picked);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(seen));
+            return picked;
+        }
+
+        initGame(mode) {
+            this.mode = mode;
+            this.currentRow = 0;
+            this.currentCol = 0;
+            this.guesses = Array.from({ length: this.maxAttempts }, () => Array(this.wordLength).fill(""));
+            this.evaluationsHistory = [];
+            this.gameOver = false;
+            this.won = false;
+            this.keyStates = {};
+            this.targetWord = mode === "daily" ? this.getDailyWord() : this.getRandomWord();
+
+            this.btnDaily.classList.toggle("active", mode === "daily");
+            this.btnUnlimited.classList.toggle("active", mode === "unlimited");
+            this.shareBar.classList.add("hidden");
+            this.setStatus(
+                mode === "daily"
+                    ? "Günün 5 harfli kelimesini bul!"
+                    : "Sınırsız mod: Yeni kelime hazır!"
+            );
+
+            this.renderBoard();
+            this.renderKeyboard();
+
+            if (mode === "daily") {
+                this.loadDailyState();
+            }
+        }
+
+        renderBoard() {
+            this.boardEl.innerHTML = "";
+            for (let r = 0; r < this.maxAttempts; r++) {
+                const rowEl = document.createElement("div");
+                rowEl.className = "wordle-row";
+                for (let c = 0; c < this.wordLength; c++) {
+                    const tile = document.createElement("div");
+                    tile.className = "wordle-tile";
+                    tile.id = `ns-w-tile-${r}-${c}`;
+                    rowEl.appendChild(tile);
+                }
+                this.boardEl.appendChild(rowEl);
+            }
+        }
+
+        renderKeyboard() {
+            this.keyboardEl.innerHTML = "";
+            KEYBOARD_ROWS.forEach((row) => {
+                const rowEl = document.createElement("div");
+                rowEl.className = "kb-row";
+                row.forEach((key) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "kb-key" + (key.length > 1 ? " wide" : "");
+                    btn.textContent = key;
+                    btn.dataset.key = key;
+                    btn.addEventListener("click", () => this.handleInput(key));
+                    rowEl.appendChild(btn);
+                });
+                this.keyboardEl.appendChild(rowEl);
+            });
+        }
+
+        bindEvents() {
+            this.openBtn.addEventListener("click", () => {
+                this.modal.classList.remove("hidden");
+            });
+
+            this.closeBtn.addEventListener("click", () => {
+                this.modal.classList.add("hidden");
+            });
+
+            this.modal.addEventListener("click", (e) => {
+                if (e.target === this.modal) {
+                    this.modal.classList.add("hidden");
+                }
+            });
+
+            this.btnDaily.addEventListener("click", () => this.initGame("daily"));
+            this.btnUnlimited.addEventListener("click", () => this.initGame("unlimited"));
+            this.btnNext.addEventListener("click", () => this.initGame("unlimited"));
+            this.btnShare.addEventListener("click", () => this.copyShareResult());
+
+            document.addEventListener("keydown", (e) => {
+                if (this.modal.classList.contains("hidden")) return;
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+                if (e.key === "Escape") {
+                    this.modal.classList.add("hidden");
+                } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    this.handleInput("ENTER");
+                } else if (e.key === "Backspace") {
+                    e.preventDefault();
+                    this.handleInput("SİL");
+                } else {
+                    const upper = e.key.toLocaleUpperCase("tr-TR");
+                    if (/^[A-ZÇĞİÖŞÜ]$/.test(upper)) {
+                        this.handleInput(upper);
+                    }
+                }
+            });
+        }
+
+        handleInput(key) {
+            if (this.gameOver) return;
+
+            if (key === "SİL") {
+                if (this.currentCol > 0) {
+                    this.currentCol--;
+                    this.guesses[this.currentRow][this.currentCol] = "";
+                    const tile = document.getElementById(`ns-w-tile-${this.currentRow}-${this.currentCol}`);
+                    tile.textContent = "";
+                    tile.classList.remove("filled");
+                }
+                return;
+            }
+
+            if (key === "ENTER") {
+                if (this.currentCol < this.wordLength) {
+                    this.setStatus("Eksik harf! 5 harf girmelisin.");
+                    return;
+                }
+                this.submitGuess();
+                return;
+            }
+
+            if (this.currentCol < this.wordLength) {
+                this.guesses[this.currentRow][this.currentCol] = key;
+                const tile = document.getElementById(`ns-w-tile-${this.currentRow}-${this.currentCol}`);
+                tile.textContent = key;
+                tile.classList.add("filled");
+                this.currentCol++;
+            }
+        }
+
+        evaluateGuess(guessWord) {
+            const result = Array(this.wordLength).fill("absent");
+            const targetArr = this.targetWord.split("");
+            const guessArr = guessWord.split("");
+            const counts = {};
+
+            targetArr.forEach((ch) => {
+                counts[ch] = (counts[ch] || 0) + 1;
+            });
+
+            for (let i = 0; i < this.wordLength; i++) {
+                if (guessArr[i] === targetArr[i]) {
+                    result[i] = "correct";
+                    counts[guessArr[i]]--;
+                }
+            }
+
+            for (let i = 0; i < this.wordLength; i++) {
+                if (result[i] === "correct") continue;
+                const ch = guessArr[i];
+                if (counts[ch] > 0) {
+                    result[i] = "present";
+                    counts[ch]--;
+                }
+            }
+
+            return result;
+        }
+
+        submitGuess(isRestoring = false) {
+            const guessWord = this.guesses[this.currentRow].join("");
+            const evalRow = this.evaluateGuess(guessWord);
+            this.evaluationsHistory.push(evalRow);
+
+            evalRow.forEach((status, idx) => {
+                const tile = document.getElementById(`ns-w-tile-${this.currentRow}-${idx}`);
+                tile.textContent = guessWord[idx];
+                tile.classList.add(status);
+                this.updateKeyState(guessWord[idx], status);
+            });
+
+            if (guessWord === this.targetWord) {
+                this.gameOver = true;
+                this.won = true;
+                this.setStatus(`Helal! ${this.currentRow + 1}/6 denemede bildin 🎉`);
+                this.shareBar.classList.remove("hidden");
+            } else if (this.currentRow === this.maxAttempts - 1) {
+                this.gameOver = true;
+                this.won = false;
+                this.setStatus(`Olmadı! Doğru kelime: ${this.targetWord}`);
+                this.shareBar.classList.remove("hidden");
+            } else {
+                this.currentRow++;
+                this.currentCol = 0;
+            }
+
+            if (this.mode === "daily" && !isRestoring) {
+                this.saveDailyState();
+            }
+        }
+
+        updateKeyState(letter, status) {
+            const rank = { correct: 3, present: 2, absent: 1 };
+            if (!this.keyStates[letter] || rank[status] > rank[this.keyStates[letter]]) {
+                this.keyStates[letter] = status;
+                const btn = this.keyboardEl.querySelector(`[data-key="${letter}"]`);
+                if (btn) {
+                    btn.classList.remove("correct", "present", "absent");
+                    btn.classList.add(status);
+                }
+            }
+        }
+
+        copyShareResult() {
+            const emojiMap = { correct: "🟩", present: "🟨", absent: "⬜" };
+            const gridText = this.evaluationsHistory
+                .map((row) => row.map((s) => emojiMap[s]).join(""))
+                .join("\n");
+
+            const score = this.won ? `${this.evaluationsHistory.length}/6` : "X/6";
+            const modeLabel = this.mode === "daily" ? "Günün Kelimesi" : "Sınırsız Mod";
+            const shareText = `nesinsen.com.tr · Kelime Oyunu (${modeLabel}) ${score}\n\n${gridText}\n\nSen de dene: https://nesinsen.com.tr`;
+
+            if (!navigator.clipboard) {
+                this.setStatus("Kopyalama bu tarayıcıda desteklenmiyor.");
+                return;
+            }
+
+            navigator.clipboard.writeText(shareText).then(() => {
+                if (typeof showToast === "function") {
+                    showToast("Oyun sonucu kopyalandı!");
+                } else {
+                    this.setStatus("Sonuç panoya kopyalandı!");
+                }
+            });
+        }
+
+        saveDailyState() {
+            const todayKey = this.getTodayKey();
+            const rowsToSave = this.guesses.slice(0, this.gameOver ? this.currentRow + 1 : this.currentRow);
+            localStorage.setItem(
+                "ns_wordle_daily",
+                JSON.stringify({ date: todayKey, rows: rowsToSave })
+            );
+        }
+
+        loadDailyState() {
+            const todayKey = this.getTodayKey();
+            const raw = localStorage.getItem("ns_wordle_daily");
+            if (!raw) return;
+
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed.date !== todayKey || !Array.isArray(parsed.rows)) return;
+                parsed.rows.forEach((rowArr) => {
+                    this.guesses[this.currentRow] = rowArr;
+                    this.currentCol = this.wordLength;
+                    this.submitGuess(true);
+                });
+            } catch (_) {
+                localStorage.removeItem("ns_wordle_daily");
+            }
+        }
+
+        setStatus(text) {
+            if (this.statusEl) this.statusEl.textContent = text;
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        new NesinsenWordle();
+    });
+})();
