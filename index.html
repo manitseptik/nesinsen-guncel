@@ -3,7 +3,7 @@
 <head>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FF5D8F' stroke='%231B1B1B' stroke-width='4'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%231B1B1B' font-family='Arial, sans-serif' font-size='26' font-weight='900'%3ENS%3C/text%3E%3C/svg%3E">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Ne Sin Sen? — Kısa, saçma, fazla doğru testler</title>
     <meta name="description" content="Red flag'ini, mutfak eşyanı, takımdaki rolünü, tatil tipini öğren. Her test 10 soru, sonuçlar kasıtlı olarak acımasız.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -386,6 +386,11 @@
 
             <div class="wordle-mode-switch">
                 <button type="button" id="btnWordleDaily" class="w-mode-btn active">Günün Kelimesi</button>
+                <div class="wordle-len-selector" style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
+    <button type="button" class="btn-outline" data-wlen="5">5 Harfli</button>
+    <button type="button" class="btn-outline" data-wlen="6">6 Harfli</button>
+    <button type="button" class="btn-outline" data-wlen="7">7 Harfli</button>
+</div>
                 <button type="button" id="btnWordleUnlimited" class="w-mode-btn">Sınırsız Mod</button>
             </div>
 
