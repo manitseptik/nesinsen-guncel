@@ -3893,3 +3893,238 @@ a:focus-visible {
         font-size: 0.84rem;
     }
 }
+
+
+/* ===== 2 KİŞİLİK ŞİFRE DÜELLOSU & BAS-ÇEK-KONUŞ TELSİZ ===== */
+.party-card-sifre {
+    background-color: var(--pink);
+    transform: rotate(0.9deg);
+}
+
+.party-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 720px) {
+    .party-cards-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sd-code-slots {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    max-width: 380px;
+    margin: 12px auto;
+}
+
+.sd-slot {
+    aspect-ratio: 1 / 1;
+    border: var(--border);
+    border-radius: var(--radius-ctrl);
+    background-color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 800;
+    box-shadow: var(--shadow-xs);
+    transition: transform 0.12s ease, background-color 0.2s ease;
+}
+
+.sd-slot.is-filled {
+    background-color: var(--lime);
+    transform: scale(1.03);
+}
+
+.sd-slot.is-correct {
+    background-color: var(--mint) !important;
+    color: var(--ink) !important;
+}
+
+.sd-slot.is-present {
+    background-color: var(--orange) !important;
+    color: var(--ink) !important;
+}
+
+.sd-slot.is-absent {
+    background-color: #D1D5DB !important;
+    color: var(--ink) !important;
+    opacity: 0.82;
+}
+
+.sd-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.sd-history-row {
+    display: grid;
+    grid-template-columns: 28px repeat(6, 1fr);
+    gap: 6px;
+    align-items: center;
+}
+
+.sd-row-idx {
+    font-weight: 800;
+    font-size: 0.78rem;
+    text-align: center;
+    opacity: 0.75;
+}
+
+.sd-mini-tile {
+    height: 36px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.05rem;
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+.sd-mini-tile.is-correct { background-color: var(--mint); }
+.sd-mini-tile.is-present { background-color: var(--orange); }
+.sd-mini-tile.is-absent  { background-color: #D1D5DB; }
+
+.sd-numpad {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    max-width: 420px;
+    margin: 12px auto 6px;
+}
+
+.sd-num-btn {
+    height: 44px;
+    border: var(--border);
+    border-radius: var(--radius-ctrl);
+    background-color: var(--white);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.1rem;
+    box-shadow: var(--shadow-xs);
+    transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.sd-num-btn:hover:not(:disabled) {
+    background-color: var(--lime);
+}
+
+.sd-num-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.sd-num-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.sd-num-btn.is-del {
+    background-color: var(--pink);
+    font-size: 0.95rem;
+}
+
+.sd-num-btn.is-ok {
+    background-color: var(--mint);
+    grid-column: span 2;
+    font-size: 0.9rem;
+}
+
+.sd-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    background-color: var(--bg);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+.sd-status-pill.is-my-turn {
+    background-color: var(--lime);
+}
+
+/* Bas-Çek-Konuş Telsiz Barı */
+.wt-bar {
+    background-color: var(--ink);
+    color: var(--white);
+    border: var(--border);
+    border-radius: var(--radius-box);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    box-shadow: var(--shadow-xs);
+}
+
+.wt-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.8rem;
+    min-width: 140px;
+    flex: 1;
+}
+
+.wt-info strong {
+    color: var(--lime);
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+}
+
+.wt-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wt-ptt-btn {
+    background-color: var(--pink);
+    color: var(--ink);
+    border: 2px solid var(--white);
+    border-radius: var(--radius-ctrl);
+    padding: 9px 14px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.86rem;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.wt-ptt-btn.is-recording {
+    background-color: var(--lime);
+    transform: scale(1.04);
+}
+
+.wt-replay-btn {
+    background-color: var(--white);
+    color: var(--ink);
+    border: 2px solid var(--white);
+    border-radius: var(--radius-ctrl);
+    padding: 8px 11px;
+    font-weight: 800;
+    font-size: 0.8rem;
+}
+
+.wt-replay-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
