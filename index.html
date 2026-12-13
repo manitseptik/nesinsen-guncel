@@ -87,6 +87,48 @@
                 <ul class="trending-list" id="trendingList"></ul>
             </aside>
         </section>
+<!-- ARKADAŞLARLA ÇOK OYUNCULU PARTİ OYUNLARI VİTRİNİ -->
+        <section class="party-showcase" id="partyShowcase" aria-label="Arkadaşlarla Çok Oyunculu Oyunlar">
+            <div class="party-showcase-head">
+                <div>
+                    <span class="party-pill-badge">🔥 YENİ · ODA KODUYLA OYNA</span>
+                    <h2 class="party-showcase-title"><span class="highlight">Arkadaşlarla Canlı Oyna</span></h2>
+                </div>
+                <p class="party-showcase-sub">Oda kur, 4 haneli kodu arkadaşına at, telefon/PC'den anında kapış.</p>
+            </div>
+
+            <div class="party-cards-grid">
+                <article class="party-game-card party-card-spyfall" data-party-game="spyfall" tabindex="0" role="button">
+                    <div class="party-card-top">
+                        <span class="party-card-emoji">🕵️</span>
+                        <span class="party-mode-tag">2-10 Kişi · Lobi</span>
+                    </div>
+                    <h3 class="party-card-title">Spyfall</h3>
+                    <p class="party-card-desc">Herkese gizli mekân ve rol düşer, içindeki casus kimliğini saklamaya çalışır. Sorularla yakala!</p>
+                    <div class="party-card-cta">Oda Kur / Katıl →</div>
+                </article>
+
+                <article class="party-game-card party-card-vampir" data-party-game="vampir" tabindex="0" role="button">
+                    <div class="party-card-top">
+                        <span class="party-card-emoji">🧛</span>
+                        <span class="party-mode-tag">4-14 Kişi · Gece/Gündüz</span>
+                    </div>
+                    <h3 class="party-card-title">Vampir Köylü</h3>
+                    <p class="party-card-desc">Gece vampirler avlanır, doktor korur; gündüz köy meydanında suçlamalar ve oylama başlar.</p>
+                    <div class="party-card-cta">Oda Kur / Katıl →</div>
+                </article>
+
+                <article class="party-game-card party-card-tabu" data-party-game="tabu" tabindex="0" role="button">
+                    <div class="party-card-top">
+                        <span class="party-card-emoji">🗣️</span>
+                        <span class="party-mode-tag">Tek Cihaz veya Lobi</span>
+                    </div>
+                    <h3 class="party-card-title">Tabu</h3>
+                    <p class="party-card-desc">Yasaklı kelimelere basmadan anlat! İster tek cihazdan elden ele ister kendi ekranınızdan lobiyle.</p>
+                    <div class="party-card-cta">Hemen Başla →</div>
+                </article>
+            </div>
+        </section>
 
         <section class="filter-section">
             <div class="search-wrap">
@@ -488,6 +530,19 @@
             </div>
         </div>
     </div>
+<!-- PARTİ OYUNLARI (SPYFALL / VAMPİR KÖYLÜ / TABU) -->
+    <div id="partyModal" class="party-modal hidden" role="dialog" aria-modal="true" aria-labelledby="partyModalTitle">
+        <div class="party-modal-box">
+            <div class="party-modal-top">
+                <div class="party-modal-title-wrap">
+                    <span class="party-modal-badge" id="partyModalBadge">CANLI LOBİ</span>
+                    <h2 id="partyModalTitle">Parti Oyunu</h2>
+                </div>
+                <button type="button" class="party-close-btn" id="closePartyBtn" aria-label="Kapat">✕</button>
+            </div>
+            <div id="partyScreenHost"></div>
+        </div>
+    </div>
 
     <div id="toast" class="toast hidden">Kopyalandı</div>
 
@@ -546,5 +601,8 @@
     <script src="higherlower.js"></script>
     <script src="emojigame.js"></script>
     <script src="auctiongame.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+      <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
+      <script src="party-games.js" defer></script>
 </body>
 </html>
