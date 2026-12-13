@@ -887,10 +887,19 @@
                 }
             });
 
+            const prevRoundLocation = room.state?.currentLocation || null;
+            const prevEliminated = Array.isArray(room.state?.eliminatedLocations)
+                ? room.state.eliminatedLocations.slice()
+                : [];
+            if (prevRoundLocation && !prevEliminated.includes(prevRoundLocation)) {
+                prevEliminated.push(prevRoundLocation);
+            }
+
             copy.usedLocations = nextUsed;
             copy.state = {
                 round: (room.state?.round || 0) + 1,
-                eliminatedLocations: nextUsed,
+                currentLocation: locationObj.name,
+                eliminatedLocations: prevEliminated,
                 assignments
             };
             return copy;
@@ -983,7 +992,10 @@
         const st = room.state || {};
         const myInfo = st.assignments?.[playerId] || { isSpy: false, location: "-", role: "-" };
         const isHost = room.hostId === playerId;
-        const eliminatedSet = new Set(st.eliminatedLocations || room.usedLocations || []);
+        const activeLocName = st.currentLocation || (!myInfo.isSpy ? myInfo.location : null);
+        // Bu tur bitmeden hiçbir mekanın üstü çizilmez; yalnızca önceki turlarda tamamlanmış mekanlar çizilir
+        const eliminatedList = Array.isArray(st.eliminatedLocations) ? st.eliminatedLocations : [];
+        const eliminatedSet = new Set(eliminatedList.filter(name => name !== activeLocName));
 
         hostEl.innerHTML = `
             <div class="pg-role-card ${myInfo.isSpy ? "is-spy" : ""}">
@@ -1000,18 +1012,18 @@
 
             <div class="pg-box">
                 <p style="font-weight:700;">
-                    Mekân Havuzu (${SPYFALL_LOCATIONS.length - eliminatedSet.size} / ${SPYFALL_LOCATIONS.length} kalan · elenenler üstü çizili)
+                    Mekân Havuzu (${SPYFALL_LOCATIONS.length - eliminatedSet.size} / ${SPYFALL_LOCATIONS.length} kalan · önceki turlarda bitenler üstü çizili)
                 </p>
                 <div class="pg-locations-wrap">
                     ${SPYFALL_LOCATIONS.map(l => {
-                        const isUsed = eliminatedSet.has(l.name);
-                        return `<span class="pg-loc-pill" style="${isUsed ? "opacity:0.42;text-decoration:line-through;background-color:#E5E7EB;" : ""}">${escapeHtml(l.name)}</span>`;
+                        const isEliminatedFromPrevRound = eliminatedSet.has(l.name);
+                        return `<span class="pg-loc-pill" style="${isEliminatedFromPrevRound ? "opacity:0.42;text-decoration:line-through;background-color:#E5E7EB;" : ""}">${escapeHtml(l.name)}</span>`;
                     }).join("")}
                 </div>
             </div>
 
             <div class="pg-btn-row">
-                ${isHost ? `<button type="button" class="btn-primary" id="pgSpyNextRoundBtn">Yeni Mekân (Elenenler Gelmez) →</button>` : ""}
+                ${isHost ? `<button type="button" class="btn-primary" id="pgSpyNextRoundBtn">Turu Bitir &amp; Yeni Mekân →</button>` : ""}
                 <button type="button" class="btn-outline" id="pgBackLobbyBtn">${room._soloPreview ? "Girişe Dön" : "Lobiye Dön"}</button>
             </div>
         `;
@@ -1943,281 +1955,4 @@
                 const isSolved = evalResult.every(x => x === "correct");
 
                 const nextMyGuesses = myGuesses.concat([{ guess: guessStr, result: evalResult }]);
-                const nextGuessesObj = Object.assign({}, st.guesses || {}, { [playerId]: nextMyGuesses });
-
-                // Tek kişilik bot önizlemede rakip bot da hemen kendi tahminini yapsın
-                if (room._soloPreview) {
-                    const botGuess = generateSmartBotGuess(oppGuesses);
-                    const botEval = evaluateSixDigitGuess(mySecret, botGuess);
-                    const botSolved = botEval.every(x => x === "correct");
-                    nextGuessesObj[opponentId] = oppGuesses.concat([{ guess: botGuess, result: botEval }]);
-
-                    if (isSolved && botSolved) {
-                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", draw: true, winner: null });
-                    } else if (isSolved) {
-                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: playerId, draw: false });
-                    } else if (botSolved) {
-                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: opponentId, draw: false });
-                    } else {
-                        syncSifreState({ guesses: nextGuessesObj, turn: playerId });
-                    }
-                    return;
-                }
-
-                // Gerçek 2 oyunculu lobi: p1 hamlesinden sonra p2'ye eşit hak ver; p2 hamlesinden sonra kazananı kontrol et
-                if (playerId === p1Id) {
-                    syncSifreState({
-                        guesses: nextGuessesObj,
-                        turn: p2Id
-                    });
-                } else {
-                    const p1Last = (nextGuessesObj[p1Id] || [])[nextMyGuesses.length - 1];
-                    const p1SolvedThisRound = Boolean(p1Last && p1Last.result.every(x => x === "correct"));
-
-                    if (p1SolvedThisRound && isSolved) {
-                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", draw: true, winner: null });
-                    } else if (p1SolvedThisRound) {
-                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: p1Id, draw: false });
-                    } else if (isSolved) {
-                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: p2Id, draw: false });
-                    } else {
-                        syncSifreState({ guesses: nextGuessesObj, turn: p1Id });
-                    }
-                }
-            });
-        }
-
-        const rematchBtn = document.getElementById("sdRematchBtn");
-        if (rematchBtn) {
-            rematchBtn.addEventListener("click", () => {
-                const players = Object.values(room.players || {});
-                const nextRoom = buildInitialGameState(room, players);
-                if (room._soloPreview) {
-                    const botSecret = String(Math.floor(100000 + Math.random() * 900000));
-                    nextRoom.state.secrets["bot_2"] = botSecret;
-                    nextRoom.state.locked["bot_2"] = true;
-                    currentRoomData = nextRoom;
-                    renderSifrePlay(nextRoom);
-                } else {
-                    roomRef.update({ updatedAt: Date.now(), state: nextRoom.state });
-                }
-            });
-        }
-
-        const backBtn = document.getElementById("pgBackLobbyBtn");
-        if (backBtn) {
-            backBtn.addEventListener("click", () => {
-                if (room._soloPreview) {
-                    currentRoomData = null;
-                    renderEntryScreen();
-                } else {
-                    roomRef.update({ status: "lobby", state: null });
-                }
-            });
-        }
-    }
-
-    function bindSifreNumpad(onConfirm) {
-        hostEl.querySelectorAll("[data-sd-digit]").forEach(btn => {
-            btn.addEventListener("click", () => {
-                if (sifreInputBuffer.length >= 6) return;
-                sifreInputBuffer += btn.dataset.sdDigit;
-                renderRoomRouter();
-            });
-        });
-
-        const delBtn = document.getElementById("sdDelBtn");
-        if (delBtn) {
-            delBtn.addEventListener("click", () => {
-                if (!sifreInputBuffer.length) return;
-                sifreInputBuffer = sifreInputBuffer.slice(0, -1);
-                renderRoomRouter();
-            });
-        }
-
-        const okBtn = document.getElementById("sdOkBtn");
-        if (okBtn) {
-            okBtn.addEventListener("click", () => {
-                if (sifreInputBuffer.length === 6 && onConfirm) {
-                    onConfirm();
-                }
-            });
-        }
-    }
-
-    // --- BAS-ÇEK-KONUŞ TELSİZ (WALKIE-TALKIE) ---
-    function buildWalkieTalkieHtml(room) {
-        const voice = room.voice || null;
-        const hasAudio = Boolean(voice && voice.audio);
-        const senderLabel = voice?.senderName ? `${escapeHtml(voice.senderName)} son telsiz kaydı` : "Telsiz hazır (Basılı tut ve konuş)";
-
-        return `
-            <div class="wt-bar">
-                <div class="wt-info">
-                    <strong>📻 TELSİZ (Bas-Çek-Konuş)</strong>
-                    <span id="wtStatusText">${isRecordingVoice ? "🔴 Kaydediliyor... Bırakınca gider" : senderLabel}</span>
-                </div>
-                <div class="wt-controls">
-                    <button type="button" class="wt-replay-btn" id="wtReplayBtn" ${hasAudio ? "" : "disabled"}>
-                        🔊 Son Sesi Dinle
-                    </button>
-                    <button type="button" class="wt-ptt-btn ${isRecordingVoice ? "is-recording" : ""}" id="wtPttBtn">
-                        🎙️ BAS KONUŞ
-                    </button>
-                </div>
-            </div>
-        `;
-    }
-
-    function playVoiceDataUrl(dataUrl) {
-        if (!dataUrl) return;
-        try {
-            const audio = new Audio(dataUrl);
-            audio.play().catch(() => {});
-        } catch (_) {}
-    }
-
-    function handleIncomingVoice(room) {
-        const voice = room?.voice;
-        if (!voice || !voice.id || !voice.audio) return;
-        if (voice.id === lastPlayedVoiceId) return;
-        lastPlayedVoiceId = voice.id;
-
-        if (voice.senderId !== playerId) {
-            notify(`📻 ${voice.senderName || "Rakip"} telsizden konuştu!`);
-            playVoiceDataUrl(voice.audio);
-        }
-    }
-
-    function stopVoiceRecording(cancelSend) {
-        if (voiceAutoStopTimer) {
-            clearTimeout(voiceAutoStopTimer);
-            voiceAutoStopTimer = null;
-        }
-        isRecordingVoice = false;
-        if (mediaRecorder && mediaRecorder.state !== "inactive") {
-            if (cancelSend) {
-                mediaRecorder.onstop = null;
-            }
-            try {
-                mediaRecorder.stop();
-            } catch (_) {}
-        }
-    }
-
-    function bindWalkieTalkieEvents(room) {
-        const pttBtn = document.getElementById("wtPttBtn");
-        const replayBtn = document.getElementById("wtReplayBtn");
-
-        if (replayBtn && room.voice?.audio) {
-            replayBtn.addEventListener("click", () => {
-                playVoiceDataUrl(room.voice.audio);
-            });
-        }
-
-        if (!pttBtn) return;
-
-        const startRecording = async e => {
-            e.preventDefault();
-            if (isRecordingVoice) return;
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                notify("Tarayıcın mikrofon kaydını desteklemiyor.");
-                return;
-            }
-
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-                    ? "audio/webm;codecs=opus"
-                    : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
-
-                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 24000 }) : new MediaRecorder(stream);
-                audioChunks = [];
-                isRecordingVoice = true;
-
-                pttBtn.classList.add("is-recording");
-                const statusEl = document.getElementById("wtStatusText");
-                if (statusEl) statusEl.textContent = "🔴 Kaydediliyor... Parmağını çekince gönderilir";
-
-                mediaRecorder.ondataavailable = ev => {
-                    if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
-                };
-
-                mediaRecorder.onstop = () => {
-                    stream.getTracks().forEach(t => t.stop());
-                    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-                    if (blob.size < 400) return; // Çok kısa kazara dokunuşları yoksay
-
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                        const base64Audio = reader.result;
-                        const myName = room.players?.[playerId]?.name || localStorage.getItem(NICK_STORAGE_KEY) || "Oyuncu";
-                        const voicePayload = {
-                            id: "v_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-                            senderId: playerId,
-                            senderName: myName,
-                            audio: base64Audio,
-                            createdAt: Date.now()
-                        };
-
-                        if (room._soloPreview) {
-                            room.voice = voicePayload;
-                            lastPlayedVoiceId = voicePayload.id;
-                            notify("📻 Ses kaydı gönderildi (Test önizleme)");
-                            renderSifrePlay(room);
-                        } else if (roomRef) {
-                            roomRef.child("voice").set(voicePayload)
-                                .then(() => notify("📻 Ses telsizden gönderildi!"))
-                                .catch(() => notify("Ses gönderilemedi."));
-                        }
-                    };
-                    reader.readAsDataURL(blob);
-                };
-
-                mediaRecorder.start();
-                // Maksimum 8 saniyelik kayıt sınırı (Firebase boyutunu düşük tutar)
-                voiceAutoStopTimer = setTimeout(() => {
-                    finishRecording();
-                }, 8000);
-            } catch (_) {
-                isRecordingVoice = false;
-                notify("Mikrofon izni verilmedi kanka.");
-            }
-        };
-
-        const finishRecording = e => {
-            if (e) e.preventDefault();
-            if (!isRecordingVoice) return;
-            pttBtn.classList.remove("is-recording");
-            stopVoiceRecording(false);
-        };
-
-        pttBtn.addEventListener("pointerdown", startRecording);
-        pttBtn.addEventListener("pointerup", finishRecording);
-        pttBtn.addEventListener("pointerleave", finishRecording);
-        pttBtn.addEventListener("pointercancel", finishRecording);
-    }
-
-    // Ekran kilidi açıldığında veya sekmeye geri dönüldüğünde güncel oda durumunu ve kalan süreyi tazele
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && currentRoomData && !modalEl.classList.contains("hidden")) {
-            renderRoomRouter();
-        }
-    });
-
-    document.addEventListener("DOMContentLoaded", () => {
-        document.querySelectorAll("[data-party-game]").forEach(card => {
-            card.addEventListener("click", () => openPartyModal(card.dataset.partyGame));
-            card.addEventListener("keydown", e => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openPartyModal(card.dataset.partyGame);
-                }
-            });
-        });
-
-        if (closeBtnEl) {
-            closeBtnEl.addEventListener("click", closePartyModal);
-        }
-    });
-})();
+                const nextGuessesObj = Object.assign({}, st.guesses || {}, { [playerId]: nextMyGu
