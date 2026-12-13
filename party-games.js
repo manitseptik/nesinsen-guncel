@@ -271,7 +271,8 @@
     const GAME_META = {
         spyfall: { title: "Spyfall", badge: "TAM EKRAN · AJAN AVI" },
         vampir: { title: "Vampir Köylü", badge: "TAM EKRAN · GECE / GÜNDÜZ" },
-        tabu: { title: "Tabu", badge: "TAM EKRAN · YASAKLI KELİME" }
+        tabu: { title: "Tabu", badge: "TAM EKRAN · YASAKLI KELİME" },
+        sifre: { title: "Şifre Düellosu", badge: "2 KİŞİLİK · WORDLE & TELSİZ" }
     };
 
     let db = null;
@@ -285,6 +286,14 @@
     let localTabu = null;
     let timerInterval = null;
     let remainingSeconds = 60;
+
+    // Şifre Düellosu yerel giriş tamponu ve Telsiz (Walkie-Talkie) durumu
+    let sifreInputBuffer = "";
+    let lastPlayedVoiceId = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingVoice = false;
+    let voiceAutoStopTimer = null;
 
     const modalEl = document.getElementById("partyModal");
     const modalTitleEl = document.getElementById("partyModalTitle");
@@ -400,6 +409,9 @@
         if (!GAME_META[gameKey]) return;
         detachRoomListener();
         localTabu = null;
+        sifreInputBuffer = "";
+        lastPlayedVoiceId = null;
+        stopVoiceRecording(true);
         roomCode = null;
         activeGame = gameKey;
         playerId = getOrCreatePlayerId();
@@ -417,6 +429,8 @@
     function closePartyModal() {
         detachRoomListener();
         localTabu = null;
+        sifreInputBuffer = "";
+        stopVoiceRecording(true);
         roomCode = null;
         modalEl.classList.add("hidden");
         document.body.style.overflow = "";
@@ -570,28 +584,37 @@
     }
 
     function startSoloPreview(nick) {
-        const fakePlayers = [
-            { id: playerId, name: nick, ready: true, joinedAt: 1 },
-            { id: "bot_2", name: "Bot 2", ready: true, joinedAt: 2 },
-            { id: "bot_3", name: "Bot 3", ready: true, joinedAt: 3 },
-            { id: "bot_4", name: "Bot 4", ready: true, joinedAt: 4 }
-        ];
+        const isSifre = activeGame === "sifre";
+        const fakePlayers = isSifre
+            ? [
+                { id: playerId, name: nick, ready: true, joinedAt: 1 },
+                { id: "bot_2", name: "Bot Rakip", ready: true, joinedAt: 2 }
+              ]
+            : [
+                { id: playerId, name: nick, ready: true, joinedAt: 1 },
+                { id: "bot_2", name: "Bot 2", ready: true, joinedAt: 2 },
+                { id: "bot_3", name: "Bot 3", ready: true, joinedAt: 3 },
+                { id: "bot_4", name: "Bot 4", ready: true, joinedAt: 4 }
+              ];
+        const playersObj = {};
+        fakePlayers.forEach(p => { playersObj[p.id] = p; });
+
         const previewRoom = {
             code: "TEST",
             game: activeGame,
             hostId: playerId,
             status: "playing",
-            players: {
-                [playerId]: fakePlayers[0],
-                bot_2: fakePlayers[1],
-                bot_3: fakePlayers[2],
-                bot_4: fakePlayers[3]
-            },
+            players: playersObj,
             state: null,
             usedLocations: [],
             _soloPreview: true
         };
         currentRoomData = buildInitialGameState(previewRoom, fakePlayers);
+        if (isSifre) {
+            const botSecret = String(Math.floor(100000 + Math.random() * 900000));
+            currentRoomData.state.secrets["bot_2"] = botSecret;
+            currentRoomData.state.locked["bot_2"] = true;
+        }
         renderRoomRouter();
     }
 
@@ -646,6 +669,11 @@
                 notify(`Bu kod ${GAME_META[data.game]?.title || "başka bir"} oyunu için açık.`);
                 return;
             }
+            const existingIds = Object.keys(data.players || {});
+            if (activeGame === "sifre" && !data.players?.[playerId] && existingIds.length >= 2) {
+                notify("Şifre Düellosu en fazla 2 kişilik oynanır, bu oda dolu.");
+                return;
+            }
 
             // Oyuncu daha önce odadaysa mevcut takımını ve giriş sırasını koru
             const existingPlayer = data.players?.[playerId];
@@ -690,9 +718,11 @@
             renderLobbyScreen(currentRoomData);
             return;
         }
+        handleIncomingVoice(currentRoomData);
         if (activeGame === "spyfall") renderSpyfallPlay(currentRoomData);
         else if (activeGame === "vampir") renderVampirPlay(currentRoomData);
         else if (activeGame === "tabu") renderMultiTabuPlay(currentRoomData);
+        else if (activeGame === "sifre") renderSifrePlay(currentRoomData);
     }
 
     // 2. BEKLEME LOBİSİ (Tabu'da oyuncu kendi takımını seçebilir)
@@ -885,6 +915,28 @@
                 votes: {},
                 winner: null,
                 lastEvent: "🌙 Gece çöktü! Vampirler avını, Doktor koruyacağını seçiyor."
+            };
+            return copy;
+        }
+
+        if (activeGame === "sifre") {
+            const p1 = orderedPlayers[0]?.id || playerId;
+            const p2 = orderedPlayers[1]?.id || "bot_2";
+            sifreInputBuffer = "";
+            copy.state = {
+                phase: "setup", // "setup" (6 hane belirleme) | "duel" (sıralı tahmin) | "finished"
+                round: (room.state?.round || 0) + 1,
+                p1,
+                p2,
+                turn: p1,
+                secrets: {},
+                locked: {},
+                guesses: {
+                    [p1]: [],
+                    [p2]: []
+                },
+                winner: null,
+                draw: false
             };
             return copy;
         }
@@ -1624,6 +1676,526 @@
                 renderEntryScreen();
             });
         }
+    }
+
+
+    // =========================================================================
+    // 3E. ŞİFRE DÜELLOSU (6 HANELİ WORDLE DÜELLOSU) + BAS-ÇEK-KONUŞ TELSİZ
+    // =========================================================================
+    function evaluateSixDigitGuess(secret, guess) {
+        const res = Array(6).fill("absent");
+        const secretChars = String(secret).split("");
+        const guessChars = String(guess).split("");
+        const usedSecret = Array(6).fill(false);
+
+        // 1. Geçiş: Tam yerinde olanlar (Yeşil)
+        for (let i = 0; i < 6; i++) {
+            if (guessChars[i] === secretChars[i]) {
+                res[i] = "correct";
+                usedSecret[i] = true;
+            }
+        }
+        // 2. Geçiş: Sayıda var ama yeri yanlış olanlar (Sarı)
+        for (let i = 0; i < 6; i++) {
+            if (res[i] === "correct") continue;
+            for (let j = 0; j < 6; j++) {
+                if (!usedSecret[j] && guessChars[i] === secretChars[j]) {
+                    res[i] = "present";
+                    usedSecret[j] = true;
+                    break;
+                }
+            }
+        }
+        return res;
+    }
+
+    function generateSmartBotGuess(prevGuesses) {
+        if (!prevGuesses || prevGuesses.length === 0) {
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
+        const last = prevGuesses[prevGuesses.length - 1];
+        const nextDigits = [];
+        for (let i = 0; i < 6; i++) {
+            if (last.result[i] === "correct") {
+                nextDigits.push(last.guess[i]);
+            } else {
+                nextDigits.push(String(Math.floor(Math.random() * 10)));
+            }
+        }
+        return nextDigits.join("");
+    }
+
+    function renderSifrePlay(room) {
+        const st = room.state || {};
+        const playersMap = room.players || {};
+        const p1Id = st.p1 || Object.keys(playersMap)[0] || playerId;
+        const p2Id = st.p2 || Object.keys(playersMap).find(id => id !== p1Id) || "bot_2";
+        const opponentId = playerId === p1Id ? p2Id : p1Id;
+
+        const myName = playersMap[playerId]?.name || "Sen";
+        const oppName = playersMap[opponentId]?.name || "Rakip";
+        const isHost = room.hostId === playerId;
+
+        const phase = st.phase || "setup";
+        const myLocked = Boolean(st.locked?.[playerId]);
+        const oppLocked = Boolean(st.locked?.[opponentId]);
+        const mySecret = st.secrets?.[playerId] || "";
+        const oppSecret = st.secrets?.[opponentId] || "";
+
+        const myGuesses = Array.isArray(st.guesses?.[playerId]) ? st.guesses[playerId] : [];
+        const oppGuesses = Array.isArray(st.guesses?.[opponentId]) ? st.guesses[opponentId] : [];
+        const isMyTurn = st.turn === playerId;
+
+        const syncSifreState = patch => {
+            if (room._soloPreview) {
+                Object.assign(room.state, patch);
+                currentRoomData = room;
+                renderSifrePlay(room);
+            } else {
+                roomRef.child("state").update(patch);
+            }
+        };
+
+        const renderSlotsHtml = (digitsStr, evalArr) => {
+            let html = "";
+            for (let i = 0; i < 6; i++) {
+                const ch = digitsStr[i] || "";
+                const cls = evalArr
+                    ? (evalArr[i] === "correct" ? "is-correct" : (evalArr[i] === "present" ? "is-present" : "is-absent"))
+                    : (ch ? "is-filled" : "");
+                html += `<div class="sd-slot ${cls}">${escapeHtml(ch)}</div>`;
+            }
+            return html;
+        };
+
+        const renderNumpadHtml = (disabled, okLabel) => {
+            const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+            return `
+                <div class="sd-numpad">
+                    ${keys.map(k => `<button type="button" class="sd-num-btn" data-sd-digit="${k}" ${disabled ? "disabled" : ""}>${k}</button>`).join("")}
+                    <button type="button" class="sd-num-btn is-del" id="sdDelBtn" ${disabled ? "disabled" : ""}>⌫</button>
+                    <button type="button" class="sd-num-btn is-ok" id="sdOkBtn" ${disabled || sifreInputBuffer.length !== 6 ? "disabled" : ""}>${okLabel}</button>
+                </div>
+            `;
+        };
+
+        // AŞAMA 1: 6 HANELİ GİZLİ ŞİFRE BELİRLEME
+        if (phase === "setup") {
+            const displayDigits = myLocked ? mySecret : sifreInputBuffer;
+            hostEl.innerHTML = `
+                <div class="pg-box" style="text-align:center;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                        <span class="sd-status-pill">ODA #${escapeHtml(room.code)} · TUR ${st.round || 1}</span>
+                        <span class="sd-status-pill ${oppLocked ? "is-my-turn" : ""}">
+                            ${escapeHtml(oppName)}: ${oppLocked ? "✅ Şifresini Kilitledi" : "⏳ Şifre Seçiyor..."}
+                        </span>
+                    </div>
+
+                    <h3 style="font-size:1.35rem;margin-bottom:4px;">
+                        ${myLocked ? "🔒 Şifren Kilitlendi!" : "🔐 6 Haneli Gizli Şifreni Belirle"}
+                    </h3>
+                    <p style="font-size:0.84rem;font-weight:500;opacity:0.85;">
+                        ${myLocked
+                            ? `${escapeHtml(oppName)} şifresini kilitlediği an düello başlayacak.`
+                            : "Aynı rakamı birden fazla kez kullanabilirsin (Örn: 123412)."}
+                    </p>
+
+                    <div class="sd-code-slots">
+                        ${renderSlotsHtml(displayDigits, null)}
+                    </div>
+
+                    ${!myLocked ? `
+                        ${renderNumpadHtml(false, "Şifreyi Kilitle 🔒")}
+                        <button type="button" class="btn-outline" id="sdRandomSecretBtn" style="margin-top:6px;padding:7px 12px;font-size:0.8rem;">
+                            🎲 Rastgele 6 Hane Üret
+                        </button>
+                    ` : ""}
+                </div>
+
+                ${buildWalkieTalkieHtml(room)}
+
+                <div class="pg-btn-row" style="margin-top:10px;">
+                    <button type="button" class="btn-ghost" id="pgBackLobbyBtn">${room._soloPreview ? "Girişe Dön" : "Lobiye Dön"}</button>
+                </div>
+            `;
+
+            bindWalkieTalkieEvents(room);
+
+            if (!myLocked) {
+                bindSifreNumpad(() => {
+                    const nextLocked = Object.assign({}, st.locked || {}, { [playerId]: true });
+                    const nextSecrets = Object.assign({}, st.secrets || {}, { [playerId]: sifreInputBuffer });
+                    const bothLocked = Boolean(nextLocked[p1Id] && nextLocked[p2Id]);
+                    sifreInputBuffer = "";
+
+                    syncSifreState({
+                        secrets: nextSecrets,
+                        locked: nextLocked,
+                        phase: bothLocked ? "duel" : "setup",
+                        turn: p1Id
+                    });
+                });
+
+                const rndBtn = document.getElementById("sdRandomSecretBtn");
+                if (rndBtn) {
+                    rndBtn.addEventListener("click", () => {
+                        sifreInputBuffer = String(Math.floor(100000 + Math.random() * 900000));
+                        renderSifrePlay(room);
+                    });
+                }
+            }
+
+            document.getElementById("pgBackLobbyBtn").addEventListener("click", () => {
+                if (room._soloPreview) {
+                    currentRoomData = null;
+                    renderEntryScreen();
+                } else {
+                    roomRef.update({ status: "lobby", state: null });
+                }
+            });
+            return;
+        }
+
+        // AŞAMA 2 & 3: KARŞILIKLI TAHMİN DÜELLOSU VE SONUÇ EKRANI
+        const isFinished = phase === "finished";
+        const winnerName = st.winner ? (playersMap[st.winner]?.name || "Kazanan") : "";
+
+        const renderHistoryBox = (title, list, secretReveal) => `
+            <div class="pg-box" style="margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+                    <strong style="font-size:0.88rem;">${escapeHtml(title)} (${list.length})</strong>
+                    ${secretReveal ? `<span class="pg-loc-pill">Şifre: ${escapeHtml(secretReveal)}</span>` : ""}
+                </div>
+                ${list.length === 0
+                    ? `<p style="font-size:0.8rem;opacity:0.7;text-align:center;padding:12px 0;">Henüz tahmin yok</p>`
+                    : `<div class="sd-history-list">
+                        ${list.map((item, idx) => `
+                            <div class="sd-history-row">
+                                <span class="sd-row-idx">#${idx + 1}</span>
+                                ${item.guess.split("").map((d, di) => {
+                                    const c = item.result[di];
+                                    const cls = c === "correct" ? "is-correct" : (c === "present" ? "is-present" : "is-absent");
+                                    return `<div class="sd-mini-tile ${cls}">${escapeHtml(d)}</div>`;
+                                }).join("")}
+                            </div>
+                        `).join("")}
+                    </div>`
+                }
+            </div>
+        `;
+
+        hostEl.innerHTML = `
+            ${isFinished ? `
+                <div class="pg-role-card" style="background-color:var(--lime);text-align:center;">
+                    <h3 style="font-size:1.55rem;margin-bottom:4px;">
+                        ${st.draw ? "🤝 İnanılmaz! Aynı Turda Bildiniz — Berabere!" : `🏆 ${escapeHtml(winnerName)} Şifreyi Kırdı!`}
+                    </h3>
+                    <p style="font-weight:700;font-size:0.88rem;">
+                        ${escapeHtml(myName)} Şifresi: <strong>${escapeHtml(mySecret)}</strong> · ${escapeHtml(oppName)} Şifresi: <strong>${escapeHtml(oppSecret)}</strong>
+                    </p>
+                    <div class="pg-btn-row" style="margin-top:10px;">
+                        ${(isHost || room._soloPreview) ? `<button type="button" class="btn-primary" id="sdRematchBtn">Rövanş (Yeni Şifre Belirle) 🔄</button>` : ""}
+                        <button type="button" class="btn-outline" id="pgBackLobbyBtn">${room._soloPreview ? "Girişe Dön" : "Lobiye Dön"}</button>
+                    </div>
+                </div>
+            ` : `
+                <div class="pg-box" style="text-align:center;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                        <span class="sd-status-pill">Senin Şifren: ${escapeHtml(mySecret)}</span>
+                        <span class="sd-status-pill ${isMyTurn ? "is-my-turn" : ""}">
+                            ${isMyTurn ? "🎯 SIRA SENDE — Tahminini Gir!" : `⏳ Sıra ${escapeHtml(oppName)} oyuncusunda...`}
+                        </span>
+                    </div>
+
+                    <div class="sd-code-slots">
+                        ${renderSlotsHtml(isMyTurn ? sifreInputBuffer : "", null)}
+                    </div>
+
+                    ${renderNumpadHtml(!isMyTurn, "Tahmin Et 🚀")}
+
+                    <p style="font-size:0.76rem;font-weight:600;opacity:0.78;margin-top:4px;">
+                        🟩 Doğru yer · 🟨 Rakam var ama yeri yanlış · ⬛ Yok
+                    </p>
+                </div>
+            `}
+
+            <div class="pg-grid-2" style="margin-bottom:10px;">
+                ${renderHistoryBox(`${myName} Tahminleri`, myGuesses, isFinished ? oppSecret : "")}
+                ${renderHistoryBox(`${oppName} Tahminleri`, oppGuesses, isFinished ? mySecret : "")}
+            </div>
+
+            ${buildWalkieTalkieHtml(room)}
+
+            ${!isFinished ? `
+                <div class="pg-btn-row" style="margin-top:10px;">
+                    <button type="button" class="btn-ghost" id="pgBackLobbyBtn">${room._soloPreview ? "Girişe Dön" : "Lobiye Dön"}</button>
+                </div>
+            ` : ""}
+        `;
+
+        bindWalkieTalkieEvents(room);
+
+        if (!isFinished && isMyTurn) {
+            bindSifreNumpad(() => {
+                const guessStr = sifreInputBuffer;
+                sifreInputBuffer = "";
+                const evalResult = evaluateSixDigitGuess(oppSecret, guessStr);
+                const isSolved = evalResult.every(x => x === "correct");
+
+                const nextMyGuesses = myGuesses.concat([{ guess: guessStr, result: evalResult }]);
+                const nextGuessesObj = Object.assign({}, st.guesses || {}, { [playerId]: nextMyGuesses });
+
+                // Tek kişilik bot önizlemede rakip bot da hemen kendi tahminini yapsın
+                if (room._soloPreview) {
+                    const botGuess = generateSmartBotGuess(oppGuesses);
+                    const botEval = evaluateSixDigitGuess(mySecret, botGuess);
+                    const botSolved = botEval.every(x => x === "correct");
+                    nextGuessesObj[opponentId] = oppGuesses.concat([{ guess: botGuess, result: botEval }]);
+
+                    if (isSolved && botSolved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", draw: true, winner: null });
+                    } else if (isSolved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: playerId, draw: false });
+                    } else if (botSolved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: opponentId, draw: false });
+                    } else {
+                        syncSifreState({ guesses: nextGuessesObj, turn: playerId });
+                    }
+                    return;
+                }
+
+                // Gerçek 2 oyunculu lobi: p1 hamlesinden sonra p2'ye eşit hak ver; p2 hamlesinden sonra kazananı kontrol et
+                if (playerId === p1Id) {
+                    syncSifreState({
+                        guesses: nextGuessesObj,
+                        turn: p2Id
+                    });
+                } else {
+                    const p1Last = (nextGuessesObj[p1Id] || [])[nextMyGuesses.length - 1];
+                    const p1SolvedThisRound = Boolean(p1Last && p1Last.result.every(x => x === "correct"));
+
+                    if (p1SolvedThisRound && isSolved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", draw: true, winner: null });
+                    } else if (p1SolvedThisRound) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: p1Id, draw: false });
+                    } else if (isSolved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: p2Id, draw: false });
+                    } else {
+                        syncSifreState({ guesses: nextGuessesObj, turn: p1Id });
+                    }
+                }
+            });
+        }
+
+        const rematchBtn = document.getElementById("sdRematchBtn");
+        if (rematchBtn) {
+            rematchBtn.addEventListener("click", () => {
+                const players = Object.values(room.players || {});
+                const nextRoom = buildInitialGameState(room, players);
+                if (room._soloPreview) {
+                    const botSecret = String(Math.floor(100000 + Math.random() * 900000));
+                    nextRoom.state.secrets["bot_2"] = botSecret;
+                    nextRoom.state.locked["bot_2"] = true;
+                    currentRoomData = nextRoom;
+                    renderSifrePlay(nextRoom);
+                } else {
+                    roomRef.update({ updatedAt: Date.now(), state: nextRoom.state });
+                }
+            });
+        }
+
+        const backBtn = document.getElementById("pgBackLobbyBtn");
+        if (backBtn) {
+            backBtn.addEventListener("click", () => {
+                if (room._soloPreview) {
+                    currentRoomData = null;
+                    renderEntryScreen();
+                } else {
+                    roomRef.update({ status: "lobby", state: null });
+                }
+            });
+        }
+    }
+
+    function bindSifreNumpad(onConfirm) {
+        hostEl.querySelectorAll("[data-sd-digit]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                if (sifreInputBuffer.length >= 6) return;
+                sifreInputBuffer += btn.dataset.sdDigit;
+                renderRoomRouter();
+            });
+        });
+
+        const delBtn = document.getElementById("sdDelBtn");
+        if (delBtn) {
+            delBtn.addEventListener("click", () => {
+                if (!sifreInputBuffer.length) return;
+                sifreInputBuffer = sifreInputBuffer.slice(0, -1);
+                renderRoomRouter();
+            });
+        }
+
+        const okBtn = document.getElementById("sdOkBtn");
+        if (okBtn) {
+            okBtn.addEventListener("click", () => {
+                if (sifreInputBuffer.length === 6 && onConfirm) {
+                    onConfirm();
+                }
+            });
+        }
+    }
+
+    // --- BAS-ÇEK-KONUŞ TELSİZ (WALKIE-TALKIE) ---
+    function buildWalkieTalkieHtml(room) {
+        const voice = room.voice || null;
+        const hasAudio = Boolean(voice && voice.audio);
+        const senderLabel = voice?.senderName ? `${escapeHtml(voice.senderName)} son telsiz kaydı` : "Telsiz hazır (Basılı tut ve konuş)";
+
+        return `
+            <div class="wt-bar">
+                <div class="wt-info">
+                    <strong>📻 TELSİZ (Bas-Çek-Konuş)</strong>
+                    <span id="wtStatusText">${isRecordingVoice ? "🔴 Kaydediliyor... Bırakınca gider" : senderLabel}</span>
+                </div>
+                <div class="wt-controls">
+                    <button type="button" class="wt-replay-btn" id="wtReplayBtn" ${hasAudio ? "" : "disabled"}>
+                        🔊 Son Sesi Dinle
+                    </button>
+                    <button type="button" class="wt-ptt-btn ${isRecordingVoice ? "is-recording" : ""}" id="wtPttBtn">
+                        🎙️ BAS KONUŞ
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function playVoiceDataUrl(dataUrl) {
+        if (!dataUrl) return;
+        try {
+            const audio = new Audio(dataUrl);
+            audio.play().catch(() => {});
+        } catch (_) {}
+    }
+
+    function handleIncomingVoice(room) {
+        const voice = room?.voice;
+        if (!voice || !voice.id || !voice.audio) return;
+        if (voice.id === lastPlayedVoiceId) return;
+        lastPlayedVoiceId = voice.id;
+
+        if (voice.senderId !== playerId) {
+            notify(`📻 ${voice.senderName || "Rakip"} telsizden konuştu!`);
+            playVoiceDataUrl(voice.audio);
+        }
+    }
+
+    function stopVoiceRecording(cancelSend) {
+        if (voiceAutoStopTimer) {
+            clearTimeout(voiceAutoStopTimer);
+            voiceAutoStopTimer = null;
+        }
+        isRecordingVoice = false;
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            if (cancelSend) {
+                mediaRecorder.onstop = null;
+            }
+            try {
+                mediaRecorder.stop();
+            } catch (_) {}
+        }
+    }
+
+    function bindWalkieTalkieEvents(room) {
+        const pttBtn = document.getElementById("wtPttBtn");
+        const replayBtn = document.getElementById("wtReplayBtn");
+
+        if (replayBtn && room.voice?.audio) {
+            replayBtn.addEventListener("click", () => {
+                playVoiceDataUrl(room.voice.audio);
+            });
+        }
+
+        if (!pttBtn) return;
+
+        const startRecording = async e => {
+            e.preventDefault();
+            if (isRecordingVoice) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                notify("Tarayıcın mikrofon kaydını desteklemiyor.");
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+                    ? "audio/webm;codecs=opus"
+                    : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+
+                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 24000 }) : new MediaRecorder(stream);
+                audioChunks = [];
+                isRecordingVoice = true;
+
+                pttBtn.classList.add("is-recording");
+                const statusEl = document.getElementById("wtStatusText");
+                if (statusEl) statusEl.textContent = "🔴 Kaydediliyor... Parmağını çekince gönderilir";
+
+                mediaRecorder.ondataavailable = ev => {
+                    if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+                    if (blob.size < 400) return; // Çok kısa kazara dokunuşları yoksay
+
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const base64Audio = reader.result;
+                        const myName = room.players?.[playerId]?.name || localStorage.getItem(NICK_STORAGE_KEY) || "Oyuncu";
+                        const voicePayload = {
+                            id: "v_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                            senderId: playerId,
+                            senderName: myName,
+                            audio: base64Audio,
+                            createdAt: Date.now()
+                        };
+
+                        if (room._soloPreview) {
+                            room.voice = voicePayload;
+                            lastPlayedVoiceId = voicePayload.id;
+                            notify("📻 Ses kaydı gönderildi (Test önizleme)");
+                            renderSifrePlay(room);
+                        } else if (roomRef) {
+                            roomRef.child("voice").set(voicePayload)
+                                .then(() => notify("📻 Ses telsizden gönderildi!"))
+                                .catch(() => notify("Ses gönderilemedi."));
+                        }
+                    };
+                    reader.readAsDataURL(blob);
+                };
+
+                mediaRecorder.start();
+                // Maksimum 8 saniyelik kayıt sınırı (Firebase boyutunu düşük tutar)
+                voiceAutoStopTimer = setTimeout(() => {
+                    finishRecording();
+                }, 8000);
+            } catch (_) {
+                isRecordingVoice = false;
+                notify("Mikrofon izni verilmedi kanka.");
+            }
+        };
+
+        const finishRecording = e => {
+            if (e) e.preventDefault();
+            if (!isRecordingVoice) return;
+            pttBtn.classList.remove("is-recording");
+            stopVoiceRecording(false);
+        };
+
+        pttBtn.addEventListener("pointerdown", startRecording);
+        pttBtn.addEventListener("pointerup", finishRecording);
+        pttBtn.addEventListener("pointerleave", finishRecording);
+        pttBtn.addEventListener("pointercancel", finishRecording);
     }
 
     // Ekran kilidi açıldığında veya sekmeye geri dönüldüğünde güncel oda durumunu ve kalan süreyi tazele
