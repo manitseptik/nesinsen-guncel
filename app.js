@@ -419,3 +419,11 @@ function showToast(msg) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.add("hidden"), 2500);
 }
+let lastTouchEndTime = 0;
+document.addEventListener("touchend", function (event) {
+    const now = Date.now();
+    if (now - lastTouchEndTime <= 320) {
+        event.preventDefault();
+    }
+    lastTouchEndTime = now;
+}, { passive: false });
