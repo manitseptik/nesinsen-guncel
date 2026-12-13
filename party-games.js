@@ -1955,4 +1955,304 @@
                 const isSolved = evalResult.every(x => x === "correct");
 
                 const nextMyGuesses = myGuesses.concat([{ guess: guessStr, result: evalResult }]);
-                const nextGuessesObj = Object.assign({}, st.guesses || {}, { [playerId]: nextMyGu
+                const nextGuessesObj = Object.assign({}, st.guesses || {}, { [playerId]: nextMyGuesses });
+
+                // Tek kişilik önizleme (Bot rakip) akışı
+                if (room._soloPreview) {
+                    if (isSolved) {
+                        syncSifreState({
+                            guesses: nextGuessesObj,
+                            phase: "finished",
+                            winner: playerId,
+                            draw: false
+                        });
+                        return;
+                    }
+
+                    const botGuess = generateSmartBotGuess(oppGuesses);
+                    const botEval = evaluateSixDigitGuess(mySecret, botGuess);
+                    const botSolved = botEval.every(x => x === "correct");
+                    const nextBotGuesses = oppGuesses.concat([{ guess: botGuess, result: botEval }]);
+                    nextGuessesObj[opponentId] = nextBotGuesses;
+
+                    if (botSolved) {
+                        syncSifreState({
+                            guesses: nextGuessesObj,
+                            phase: "finished",
+                            winner: opponentId,
+                            draw: false
+                        });
+                    } else {
+                        syncSifreState({
+                            guesses: nextGuessesObj,
+                            turn: playerId
+                        });
+                    }
+                    return;
+                }
+
+                // Çok oyunculu (2 kişilik) eşit tur kontrolü
+                const isSecondPlayerTurn = playerId === p2Id;
+                const p1Guesses = nextGuessesObj[p1Id] || [];
+                const p2Guesses = nextGuessesObj[p2Id] || [];
+                const p1Solved = p1Guesses.some(g => Array.isArray(g.result) && g.result.every(x => x === "correct"));
+                const p2Solved = p2Guesses.some(g => Array.isArray(g.result) && g.result.every(x => x === "correct"));
+
+                if (isSecondPlayerTurn) {
+                    if (p1Solved && p2Solved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: null, draw: true });
+                        return;
+                    }
+                    if (p1Solved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: p1Id, draw: false });
+                        return;
+                    }
+                    if (p2Solved) {
+                        syncSifreState({ guesses: nextGuessesObj, phase: "finished", winner: p2Id, draw: false });
+                        return;
+                    }
+                }
+
+                syncSifreState({
+                    guesses: nextGuessesObj,
+                    turn: opponentId
+                });
+            });
+        }
+
+        const rematchBtn = document.getElementById("sdRematchBtn");
+        if (rematchBtn) {
+            rematchBtn.addEventListener("click", () => {
+                sifreInputBuffer = "";
+                const nextRound = (st.round || 1) + 1;
+                const freshState = {
+                    phase: "setup",
+                    round: nextRound,
+                    p1: p1Id,
+                    p2: p2Id,
+                    turn: p1Id,
+                    secrets: {},
+                    locked: {},
+                    guesses: { [p1Id]: [], [p2Id]: [] },
+                    winner: null,
+                    draw: false,
+                    voice: null
+                };
+
+                if (room._soloPreview) {
+                    freshState.secrets["bot_2"] = String(Math.floor(100000 + Math.random() * 900000));
+                    freshState.locked["bot_2"] = true;
+                }
+                syncSifreState(freshState);
+            });
+        }
+
+        const backBtn = document.getElementById("pgBackLobbyBtn");
+        if (backBtn) {
+            backBtn.addEventListener("click", () => {
+                if (room._soloPreview) {
+                    currentRoomData = null;
+                    renderEntryScreen();
+                } else {
+                    roomRef.update({ status: "lobby", state: null });
+                }
+            });
+        }
+    }
+
+    function bindSifreNumpad(onSubmit) {
+        document.querySelectorAll("[data-sd-digit]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                if (sifreInputBuffer.length >= 6) return;
+                sifreInputBuffer += btn.getAttribute("data-sd-digit");
+                if (currentRoomData) renderSifrePlay(currentRoomData);
+            });
+        });
+
+        const delBtn = document.getElementById("sdDelBtn");
+        if (delBtn) {
+            delBtn.addEventListener("click", () => {
+                if (sifreInputBuffer.length === 0) return;
+                sifreInputBuffer = sifreInputBuffer.slice(0, -1);
+                if (currentRoomData) renderSifrePlay(currentRoomData);
+            });
+        }
+
+        const okBtn = document.getElementById("sdOkBtn");
+        if (okBtn) {
+            okBtn.addEventListener("click", () => {
+                if (sifreInputBuffer.length === 6 && typeof onSubmit === "function") {
+                    onSubmit();
+                }
+            });
+        }
+    }
+
+    // =========================================================================
+    // 4. BAS-ÇEK-KONUŞ TELSİZ (WALKIE-TALKIE) SİSTEMİ
+    // =========================================================================
+    function buildWalkieTalkieHtml(room) {
+        const lastVoice = room.state?.voice;
+        const hasAudio = Boolean(lastVoice && lastVoice.dataUrl);
+        const senderLabel = hasAudio ? `${escapeHtml(lastVoice.senderName || "Oyuncu")} ses gönderdi` : "Henüz telsiz mesajı yok";
+
+        return `
+            <div class="wt-bar">
+                <div class="wt-info">
+                    <strong>📻 CANLI TELSİZ (BAS-KONUŞ)</strong>
+                    <div style="font-size:0.78rem;opacity:0.9;" id="wtStatusText">${senderLabel}</div>
+                </div>
+                <div class="wt-controls">
+                    <button type="button" class="wt-replay-btn" id="wtReplayBtn" ${hasAudio ? "" : "disabled"}>🔊 Dinle</button>
+                    <button type="button" class="wt-ptt-btn" id="wtPttBtn">🎙️ Bas Konuş</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function handleIncomingVoice(room) {
+        const voice = room?.state?.voice;
+        if (!voice || !voice.id || !voice.dataUrl) return;
+        if (voice.id === lastPlayedVoiceId) return;
+        lastPlayedVoiceId = voice.id;
+
+        if (voice.senderId !== playerId) {
+            try {
+                const audio = new Audio(voice.dataUrl);
+                audio.play().catch(() => {});
+            } catch (_) {}
+        }
+    }
+
+    function stopVoiceRecording(discard) {
+        if (voiceAutoStopTimer) {
+            clearTimeout(voiceAutoStopTimer);
+            voiceAutoStopTimer = null;
+        }
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            if (discard) audioChunks = [];
+            try {
+                mediaRecorder.stop();
+            } catch (_) {}
+        }
+        isRecordingVoice = false;
+        const btn = document.getElementById("wtPttBtn");
+        if (btn) {
+            btn.classList.remove("is-recording");
+            btn.textContent = "🎙️ Bas Konuş";
+        }
+    }
+
+    function bindWalkieTalkieEvents(room) {
+        const pttBtn = document.getElementById("wtPttBtn");
+        const replayBtn = document.getElementById("wtReplayBtn");
+        const statusEl = document.getElementById("wtStatusText");
+
+        if (replayBtn) {
+            replayBtn.addEventListener("click", () => {
+                const dataUrl = room.state?.voice?.dataUrl;
+                if (!dataUrl) return;
+                const audio = new Audio(dataUrl);
+                audio.play().catch(() => notify("Ses oynatılamadı."));
+            });
+        }
+
+        if (!pttBtn) return;
+
+        const startRec = async (e) => {
+            e.preventDefault();
+            if (isRecordingVoice) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                notify("Tarayıcın mikrofon kaydını desteklemiyor.");
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                isRecordingVoice = true;
+
+                pttBtn.classList.add("is-recording");
+                pttBtn.textContent = "🔴 Kaydediliyor...";
+                if (statusEl) statusEl.textContent = "Konuşuyorsun (Maks 6 sn)...";
+
+                mediaRecorder.ondataavailable = ev => {
+                    if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    if (!audioChunks.length) return;
+                    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const voicePayload = {
+                            id: "v_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                            senderId: playerId,
+                            senderName: room.players?.[playerId]?.name || "Oyuncu",
+                            dataUrl: reader.result,
+                            createdAt: Date.now()
+                        };
+                        lastPlayedVoiceId = voicePayload.id;
+                        if (room._soloPreview) {
+                            room.state.voice = voicePayload;
+                            renderSifrePlay(room);
+                        } else if (roomRef) {
+                            roomRef.child("state/voice").set(voicePayload);
+                        }
+                    };
+                    reader.readAsDataURL(blob);
+                };
+
+                mediaRecorder.start();
+                voiceAutoStopTimer = setTimeout(() => stopVoiceRecording(false), 6000);
+            } catch (_) {
+                notify("Mikrofon izni verilmedi.");
+            }
+        };
+
+        const endRec = (e) => {
+            e.preventDefault();
+            if (isRecordingVoice) stopVoiceRecording(false);
+        };
+
+        pttBtn.addEventListener("mousedown", startRec);
+        pttBtn.addEventListener("mouseup", endRec);
+        pttBtn.addEventListener("mouseleave", endRec);
+        pttBtn.addEventListener("touchstart", startRec, { passive: false });
+        pttBtn.addEventListener("touchend", endRec, { passive: false });
+    }
+
+    // =========================================================================
+    // 5. KART TIKLAMA VE MODAL OLAY DİNLEYİCİLERİ
+    // =========================================================================
+    document.querySelectorAll("[data-party-game]").forEach(card => {
+        const launch = () => {
+            const gameKey = card.getAttribute("data-party-game");
+            openPartyModal(gameKey);
+        };
+        card.addEventListener("click", launch);
+        card.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                launch();
+            }
+        });
+    });
+
+    if (closeBtnEl) {
+        closeBtnEl.addEventListener("click", closePartyModal);
+    }
+
+    if (modalEl) {
+        modalEl.addEventListener("click", e => {
+            if (e.target === modalEl) closePartyModal();
+        });
+    }
+
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && modalEl && !modalEl.classList.contains("hidden")) {
+            closePartyModal();
+        }
+    });
+})();
