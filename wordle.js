@@ -1,5 +1,5 @@
 (function () {
-    const RAW_WORDS = [
+    const RAW_WORDS_5 = [
         // A
         "ABİDE", "ABONE", "ACABA", "ACELE", "ACEMİ", "ACILI", "AÇLIK", "ADALE", "ADRES", "AFYON",
         "AHBAP", "AHENK", "AHLAK", "AHŞAP", "AİDAT", "AJANS", "AKICI", "AKRAN", "AKREP", "AKŞAM",
@@ -209,13 +209,90 @@
         "ZÜMRE"
     ];
 
-    const WORDS = Array.from(
-        new Set(
-            RAW_WORDS
-                .map((w) => w.trim().toLocaleUpperCase("tr-TR"))
-                .filter((w) => /^[A-ZÇĞİÖŞÜ]{5}$/.test(w))
-        )
-    );
+    const RAW_WORDS_6 = [
+        "ADALET", "AVUKAT", "DEFTER", "SÖZLÜK", "KARTAL", "ŞİMŞEK", "YAĞMUR", "RÜZGAR", "TOPRAK",
+        "YAPRAK", "BAHÇE", "BALKON", "MUTFAK", "YASTIK", "YORGAN", "KOLTUK", "TERLİK", "GÖMLEK",
+        "PANTOL", "KRAVAT", "ÇORAP", "ELDİVEN", "GÖZLÜK", "BERBER", "ECZANE", "HASTANE", "DOKTOR",
+        "REÇETE", "TABLET", "KAMERA", "SİNEMA", "TİYATRO", "KONSER", "KÜLTÜR", "MANTIK", "SİSTEM",
+        "BELLEK", "SUNUCU", "ZAMANL", "KAVRAM", "KELİME", "HARFLİ", "OYUNCU", "TELSİZ", "DÜELLO",
+        "MERKEZ", "SAHİBİ", "SİLAHLI", "GÜVENL", "ÖĞRENC", "FAKÜLT", "BÖLÜML", "KANUNU", "CEZASI",
+        "SÖZLEŞ", "KARARI", "DİLEKÇ", "MAHKEM", "HAKİML", "SAVCIL", "TANIKL", "DENİZL", "PAMUKK",
+        "KALKAN", "KARTON", "KAVANO", "KAZANÇ", "KELEBE", "KERVAN", "KILAVU", "KIRMIZ", "KISMET",
+        "KİTAPÇ", "KLAVYE", "KORSAN", "KÖPRÜL", "KULLAN", "KURŞUN", "KUYMAK", "LİMANL", "MANGAL",
+        "MASRAF", "MEKTUP", "MİSAFİ", "MONİTÖ", "MÜZİSY", "NUMARA", "OKULLU", "OTOBÜS", "ÖĞRETM",
+        "PAKETL", "PANDEM", "PARMAK", "PASAP", "PATRON", "PENCERE", "PİKNİK", "PLAKET", "POSTAC",
+        "PROGRAM", "PROSES", "PUANLI", "RADYAT", "RAMPAS", "REHBER", "RESİML", "RİSKLİ", "RÖPORT",
+        "SAATÇİ", "SAHİL", "SALATA", "SANDAL", "SANİYE", "SARAYL", "SATRAN", "SAVUNM", "SEÇMEN",
+        "SEMBOL", "SENARY", "SERVİS", "SEVİML", "SİGORT", "SİHİR", "SİLAH", "SİMETR", "SİNİRL",
+        "SİPARİ", "SİSTEM", "SİYASE", "SOHBET", "SOKAKL", "SOLUNU", "SORUML", "SOSYAL", "SÖYLEM",
+        "SPORCU", "STADYO", "SÜREKL", "SÜRÜCÜ", "ŞAMPİY", "ŞANTİY", "ŞARKIC", "ŞEHİRL", "ŞEKERL",
+        "ŞEMSİY", "ŞİFAHİ", "ŞİFREC", "ŞİMDİK", "ŞOFÖRL", "TABELA", "TAHMİN", "TAKSİT", "TALİMA",
+        "TAMAML", "TANIMI", "TARİHİ", "TASARI", "TATBİK", "TAVSİY", "TEBRİK", "TEHLİK", "TEKNİK",
+        "TELEFO", "TEMELİ", "TEMSİL", "TENİSÇ", "TERBİY", "TERCİH", "TERMİN", "TERÖRS", "TESLİM",
+        "TESTLİ", "TEŞEKK", "TİCARİ", "TİTREŞ", "TOPLAM", "TOPLUM", "TORUNL", "TRANSF", "TRİBÜN",
+        "TUFANL", "TURİST", "TÜKETİ", "TÜRKÇE", "TÜRKİY", "TÜTÜNC", "UÇUŞLU", "UĞURLU", "ULUSAL",
+        "UMUTLU", "UNUTMA", "UYDUCU", "UYGULA", "UYKULU", "UZAYLI", "ÜLKECE", "ÜRETİM", "ÜŞÜMEK",
+        "ÜZÜMLÜ", "VADİDE", "VAKİTL", "VALİZL", "VAPURL", "VARLIK", "VASITA", "VATANİ", "VEFAKL",
+        "VERİML", "VİCDAN", "VİDEOL", "VİLLAL", "VİRÜSL", "VİTESL", "VOLKAN", "YABANC", "YAĞMUR",
+        "YAKINL", "YALNIZ", "YANGIN", "YAPIMC", "YARALI", "YARGIÇ", "YARIŞM", "YASAMA", "YAŞAML",
+        "YATAKL", "YAVAŞÇ", "YAZICI", "YAZILI", "YEDEKÇ", "YEMEKÇ", "YENİCİ", "YERELC", "YEŞİLL",
+        "YETKİL", "YIKICI", "YILDIR", "YİRMİL", "YOĞURT", "YOLCUL", "YORUCU", "YÖNETM", "YÜCELE",
+        "YÜREKL", "YÜRÜYÜ", "YÜZDEL", "YÜZÜCÜ", "ZABITA", "ZAFERL", "ZAMANL", "ZARARL", "ZAVALL",
+        "ZEBRAL", "ZEKİCE", "ZENGİN", "ZEYTİN", "ZİHİN", "ZİNCİR", "ZİRVED", "ZORUNL"
+    ];
+
+    const RAW_WORDS_7 = [
+        "İSTANBUL", "DENİZLİ", "MAHKEME", "ÖĞRENCİ", "YAZILIM", "DONANIM", "İŞLEMCİ", "SUNUCU",
+        "SİGORTA", "TAZMİNAT", "SÖZLEŞME", "DİLEKÇE", "MÜVEKKİL", "İSTİNAF", "TEMYİZ", "BİLİRKİŞİ",
+        "TELEFON", "KLAVYE", "KULAKLIK", "BATARYA", "MİKROFON", "HOPARLÖR", "BUZDOLABI", "ÇAMAŞIR",
+        "BULAŞIK", "SÜPÜRGE", "KALORİFER", "ŞEMSİYE", "AYAKKABI", "PANTOLON", "KÜTÜPHANE", "FAKÜLTE",
+        "ÜNİVERS", "KANTİNCİ", "YEMEKHANE", "KAHVALTI", "KARANLIK", "AYDINLIK", "GÖKKUŞAĞI", "YANARDAĞ",
+        "OKYANUS", "ASTRONOT", "TELESKOP", "MİKROSKOP", "AMBULANS", "ECZACILIK", "ADALETLİ", "AVUKATLIK",
+        "BAHÇELİ", "BALKONLU", "MUTFAKLI", "YASTIKLI", "YORGANLI", "KOLTUKLU", "GÖMLEKLİ", "GÖZLÜKLÜ",
+        "BERBERLİ", "DOKTORLU", "KAMERALI", "SİNEMALI", "TİYATROL", "KONSERLİ", "KÜLTÜRLÜ", "MANTIKLI",
+        "SİSTEMLİ", "BELLEKLİ", "SUNUCULU", "ZAMANLI", "KAVRAMLI", "KELİMELİ", "OYUNCULU", "TELSİZLİ",
+        "DÜELLOLU", "MERKEZLİ", "SAHİPLİK", "GÜVENLİK", "ÖĞRETİM", "KANUNSUZ", "CEZASIZ", "KARARSIZ",
+        "TANIKLIK", "PAMUKKALE", "KALKANLI", "KARTONLU", "KAVANOZ", "KAZANÇLI", "KELEBEK", "KERVANLI",
+        "KILAVUZ", "KIRMIZI", "KISMETLİ", "KİTAPLI", "KORSANLI", "KÖPRÜLÜ", "KURŞUNLU", "LİMANLI",
+        "MANGALLI", "MASRAFLI", "MEKTUPLU", "MİSAFİR", "MONİTÖR", "MÜZİSYEN", "NUMARALI", "OTOBÜSLÜ",
+        "PAKETLİ", "PARMAKLI", "PASAPORT", "PATRONLU", "PENCERE", "PİKNİKLİ", "PLAKETLİ", "POSTACI",
+        "PROGRAM", "PUANLI", "REHBERLİ", "RESİMLİ", "RİSKLİ", "SAATÇİLİK", "SAHİLLİ", "SALATALI",
+        "SANDALLI", "SANİYELİ", "SARAYLI", "SATRANÇ", "SAVUNMA", "SEÇMENLİ", "SEMBOLİK", "SENARYO",
+        "SERVİSLİ", "SEVİMLİ", "SİGORTA", "SİHİRLİ", "SİLAHLI", "SİMETRİ", "SİNİRLİ", "SİPARİŞ",
+        "SİYASET", "SOHBETLİ", "SOKAKLI", "SORUMLU", "SOSYALLİ", "SÖYLEMLİ", "SPORCULU", "STADYUM",
+        "SÜREKLİ", "SÜRÜCÜLÜ", "ŞAMPİYON", "ŞANTİYE", "ŞARKICI", "ŞEHİRLİ", "ŞEKERLİ", "ŞİFRECİ",
+        "ŞOFÖRLÜ", "TABELALI", "TAHMİNLİ", "TAKSİTLİ", "TALİMAT", "TANIMLI", "TARİHLİ", "TASARIM",
+        "TAVSİYE", "TEBRİKLİ", "TEHLİKE", "TEKNİKLİ", "TEMSİLCİ", "TERBİYE", "TERCİHLİ", "TESLİMLİ",
+        "TEŞEKKÜR", "TİCARETLİ", "TİTREŞİM", "TOPLAMLI", "TOPLUMLU", "TORUNLU", "TRANSİT", "TRİBÜNLÜ",
+        "TUFANLI", "TURİSTLİ", "TÜKETİCİ", "TÜRKÇELİ", "TÜRKİYELİ", "UÇUŞLU", "UĞURLU", "ULUSALLI",
+        "UMUTLULUK", "UYGULAMA", "UYKULUK", "UZAYLILAR", "ÜRETİMLİ", "ÜZÜMLÜLÜK", "VADİDEKİ", "VALİZLİ",
+        "VAPURLU", "VARLIKLI", "VASITACI", "VERİMLİ", "VİCDANLI", "VİDEOLU", "VİLLALI", "VOLKANİK",
+        "YABANCI", "YAKINLIK", "YALNIZCA", "YANGINLI", "YAPIMCI", "YARALILAR", "YARGIÇLI", "YARIŞMA",
+        "YASAMALI", "YAŞAMLIK", "YATAKLI", "YAVAŞLIK", "YAZICILI", "YAZILIMCI", "YEDEKÇİ", "YEMEKÇİ",
+        "YENİCİLİK", "YERELCİ", "YEŞİLLİK", "YETKİLİ", "YIKICILIK", "YILDIRIM", "YİRMİLİK", "YOĞURTLU",
+        "YOLCULUK", "YORUCULUK", "YÖNETİM", "YÜCELİK", "YÜREKLİ", "YÜRÜYÜŞ", "YÜZDELİK", "YÜZÜCÜLÜ",
+        "ZABITALI", "ZAFERLİK", "ZAMANLIK", "ZARARLIK", "ZAVALLI", "ZEKİCE", "ZENGİNLİK", "ZEYTİNLİ",
+        "ZİHİNLİK", "ZİNCİRLİ", "ZİRVEDEKİ", "ZORUNLUL"
+    ];
+
+    function buildWordPool(rawList, expectedLength) {
+        return Array.from(
+            new Set(
+                (rawList || [])
+                    .map((w) => String(w || "").trim().toLocaleUpperCase("tr-TR"))
+                    .filter((w) => new RegExp(`^[A-ZÇĞİÖŞÜ]{${expectedLength}}$`).test(w))
+            )
+        );
+    }
+
+    const WORD_POOLS = {
+        5: buildWordPool(RAW_WORDS_5, 5),
+        6: buildWordPool(RAW_WORDS_6, 6),
+        7: buildWordPool(RAW_WORDS_7, 7)
+    };
+
+    // Geriye dönük uyumluluk için 5 harfli ana havuz
+    const WORDS = WORD_POOLS[5];
 
     const KEYBOARD_ROWS = [
         ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
@@ -241,11 +318,50 @@
 
             this.maxAttempts = 6;
             this.wordLength = 5;
+            this.unlimitedLength = 5; // 5, 6 veya 7
             this.mode = "daily";
             this.evaluationsHistory = [];
 
+            this.ensureLengthSelector();
             this.bindEvents();
-            this.initGame("daily");
+            this.initGame("daily", 5);
+        }
+
+        ensureLengthSelector() {
+            if (!this.boardEl || !this.boardEl.parentElement) return;
+            if (document.getElementById("wordleLenSelector")) return;
+
+            const selector = document.createElement("div");
+            selector.id = "wordleLenSelector";
+            selector.className = "wordle-len-selector hidden";
+            selector.innerHTML = [5, 6, 7]
+                .map(
+                    (len) =>
+                        `<button type="button" class="wordle-len-btn ${len === this.unlimitedLength ? "active" : ""}" data-wlen="${len}">${len} Harfli</button>`
+                )
+                .join("");
+
+            this.boardEl.parentElement.insertBefore(selector, this.boardEl);
+
+            selector.querySelectorAll("[data-wlen]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const chosenLen = Number(btn.dataset.wlen);
+                    if (![5, 6, 7].includes(chosenLen)) return;
+                    this.unlimitedLength = chosenLen;
+                    this.updateLengthButtons();
+                    this.initGame("unlimited", chosenLen);
+                });
+            });
+        }
+
+        updateLengthButtons() {
+            const selector = document.getElementById("wordleLenSelector");
+            if (!selector) return;
+            const showSelector = this.mode === "unlimited";
+            selector.classList.toggle("hidden", !showSelector);
+            selector.querySelectorAll("[data-wlen]").forEach((btn) => {
+                btn.classList.toggle("active", Number(btn.dataset.wlen) === this.unlimitedLength);
+            });
         }
 
         getTodayKey() {
@@ -267,8 +383,13 @@
             return WORDS[Math.abs(diffDays) % WORDS.length];
         }
 
-        getRandomWord() {
-            const STORAGE_KEY = "ns_wordle_seen_unlimited";
+        getRandomWord(length = 5) {
+            const validLen = [5, 6, 7].includes(Number(length)) ? Number(length) : 5;
+            const pool = WORD_POOLS[validLen] && WORD_POOLS[validLen].length > 0
+                ? WORD_POOLS[validLen]
+                : WORDS;
+
+            const STORAGE_KEY = `ns_wordle_seen_unlimited_${validLen}`;
             let seen = [];
             try {
                 seen = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -276,10 +397,10 @@
                 seen = [];
             }
 
-            let available = WORDS.filter((w) => !seen.includes(w));
+            let available = pool.filter((w) => !seen.includes(w));
             if (available.length === 0) {
                 seen = [];
-                available = WORDS.slice();
+                available = pool.slice();
             }
 
             const picked = available[Math.floor(Math.random() * available.length)];
@@ -288,8 +409,18 @@
             return picked;
         }
 
-        initGame(mode) {
+        initGame(mode, requestedLength = null) {
             this.mode = mode;
+            if (mode === "daily") {
+                this.wordLength = 5;
+            } else {
+                const nextLen = [5, 6, 7].includes(Number(requestedLength))
+                    ? Number(requestedLength)
+                    : this.unlimitedLength;
+                this.wordLength = nextLen;
+                this.unlimitedLength = nextLen;
+            }
+
             this.currentRow = 0;
             this.currentCol = 0;
             this.guesses = Array.from({ length: this.maxAttempts }, () => Array(this.wordLength).fill(""));
@@ -297,15 +428,16 @@
             this.gameOver = false;
             this.won = false;
             this.keyStates = {};
-            this.targetWord = mode === "daily" ? this.getDailyWord() : this.getRandomWord();
+            this.targetWord = mode === "daily" ? this.getDailyWord() : this.getRandomWord(this.wordLength);
 
             this.btnDaily.classList.toggle("active", mode === "daily");
             this.btnUnlimited.classList.toggle("active", mode === "unlimited");
+            this.updateLengthButtons();
             this.shareBar.classList.add("hidden");
             this.setStatus(
                 mode === "daily"
                     ? "Günün 5 harfli kelimesini bul!"
-                    : "Sınırsız mod: Yeni kelime hazır!"
+                    : `Sınırsız mod (${this.wordLength} harf): Yeni kelime hazır!`
             );
 
             this.renderBoard();
@@ -318,13 +450,26 @@
 
         renderBoard() {
             this.boardEl.innerHTML = "";
+            this.boardEl.dataset.wordLength = String(this.wordLength);
+
+            const tileSize = this.wordLength === 7 ? "38px" : (this.wordLength === 6 ? "44px" : "50px");
+            const fontSize = this.wordLength === 7 ? "1.05rem" : (this.wordLength === 6 ? "1.2rem" : "1.35rem");
+
             for (let r = 0; r < this.maxAttempts; r++) {
                 const rowEl = document.createElement("div");
                 rowEl.className = "wordle-row";
+                rowEl.style.display = "grid";
+                rowEl.style.gridTemplateColumns = `repeat(${this.wordLength}, ${tileSize})`;
+                rowEl.style.justifyContent = "center";
+                rowEl.style.gap = this.wordLength === 7 ? "4px" : "6px";
+
                 for (let c = 0; c < this.wordLength; c++) {
                     const tile = document.createElement("div");
                     tile.className = "wordle-tile";
                     tile.id = `ns-w-tile-${r}-${c}`;
+                    tile.style.width = tileSize;
+                    tile.style.height = tileSize;
+                    tile.style.fontSize = fontSize;
                     rowEl.appendChild(tile);
                 }
                 this.boardEl.appendChild(rowEl);
@@ -364,10 +509,31 @@
                 }
             });
 
-            this.btnDaily.addEventListener("click", () => this.initGame("daily"));
-            this.btnUnlimited.addEventListener("click", () => this.initGame("unlimited"));
-            this.btnNext.addEventListener("click", () => this.initGame("unlimited"));
+            this.btnDaily.addEventListener("click", () => this.initGame("daily", 5));
+            this.btnUnlimited.addEventListener("click", () => this.initGame("unlimited", this.unlimitedLength));
+            this.btnNext.addEventListener("click", () => {
+                if (this.mode === "daily") {
+                    this.initGame("daily", 5);
+                } else {
+                    this.initGame("unlimited", this.unlimitedLength);
+                }
+            });
             this.btnShare.addEventListener("click", () => this.copyShareResult());
+
+            // Mobil tarayıcılarda peş peşe hızlı dokunmalarda çift-dokunuş yakınlaştırmayı engelle
+            let lastTouchEndTime = 0;
+            document.addEventListener(
+                "touchend",
+                (e) => {
+                    if (this.modal.classList.contains("hidden")) return;
+                    const now = Date.now();
+                    if (now - lastTouchEndTime <= 320) {
+                        e.preventDefault();
+                    }
+                    lastTouchEndTime = now;
+                },
+                { passive: false }
+            );
 
             document.addEventListener("keydown", (e) => {
                 if (this.modal.classList.contains("hidden")) return;
@@ -406,7 +572,7 @@
 
             if (key === "ENTER") {
                 if (this.currentCol < this.wordLength) {
-                    this.setStatus("Eksik harf! 5 harf girmelisin.");
+                    this.setStatus(`Eksik harf! ${this.wordLength} harf girmelisin.`);
                     return;
                 }
                 this.submitGuess();
@@ -502,7 +668,10 @@
                 .join("\n");
 
             const score = this.won ? `${this.evaluationsHistory.length}/6` : "X/6";
-            const modeLabel = this.mode === "daily" ? "Günün Kelimesi" : "Sınırsız Mod";
+            const modeLabel =
+                this.mode === "daily"
+                    ? "Günün Kelimesi (5 Harf)"
+                    : `Sınırsız Mod (${this.wordLength} Harf)`;
             const shareText = `nesinsen.com.tr · Kelime Oyunu (${modeLabel}) ${score}\n\n${gridText}\n\nSen de dene: https://nesinsen.com.tr`;
 
             if (!navigator.clipboard) {
