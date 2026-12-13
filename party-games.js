@@ -13,6 +13,7 @@
 
     const STALE_ROOM_MS = 3 * 60 * 60 * 1000;
     const NICK_STORAGE_KEY = "ns_party_nick";
+    const PID_STORAGE_KEY = "ns_party_pid";
     const TEAM_A_KEY = "ns_tabu_team_a";
     const TEAM_B_KEY = "ns_tabu_team_b";
 
@@ -44,8 +45,10 @@
         { name: "Büyük Mağaza / AVM", roles: ["Mağaza Müdürü", "Kasiyer", "İndirim Kovalayan", "Kabin Bekleyen", "Güvenlik", "Vitrin Düzenleyen"] }
     ];
 
-    // Tabu: 600+ mantıklı kelimelik havuz
-    const BASE_TABU_CARDS = [
+    // Her kelimenin kendi gerçek ve mantıklı 5 yasaklı kelimesi vardır.
+    const REAL_TABU_CARDS = [
+        { word: "KAHRAMAN", forbidden: ["SÜPER", "GÜÇ", "KURTARMAK", "CESUR", "PELERİN"] },
+        { word: "ELMA", forbidden: ["MEYVE", "KIRMIZI", "AĞAÇ", "AMASYA", "KURT"] },
         { word: "YAZILIM", forbidden: ["KOD", "PROGRAM", "BİLGİSAYAR", "HATA", "UYGULAMA"] },
         { word: "VİZE HAFTASI", forbidden: ["SINAV", "UYKUSUZLUK", "KAHVE", "DERS", "NOT"] },
         { word: "MİSAFİRLİK", forbidden: ["EV", "TERLİK", "KOLONYA", "ÇAY", "GİTMEK"] },
@@ -53,160 +56,217 @@
         { word: "KAMPÜS", forbidden: ["ÜNİVERSİTE", "ÖĞRENCİ", "FAKÜLTE", "KANTİN", "DERS"] },
         { word: "ALACAKARANLIK", forbidden: ["GÜNEŞ", "AKŞAM", "KARANLIK", "GÖKYÜZÜ", "BATMAK"] },
         { word: "SİGORTA", forbidden: ["POLİÇE", "KAZA", "HASAR", "TAZMİNAT", "PRİM"] },
-        { word: "AÇIK ARTTIRMA", forbidden: ["FİYAT", "TEKLİF", "SATMAK", "BÜTÇE", "TOKMAK"] },
-        { word: "KYK YURDU", forbidden: ["ODA", "RANZA", "YEMEKHANE", "ETÜT", "KART"] },
-        { word: "PENALTI", forbidden: ["KALECİ", "VURUŞ", "TOP", "KALE", "ÇİZGİ"] },
+        { word: "KYK YURDU", forbidden: ["ODA", "RANZA", "YEMEKHANE", "ETÜT", "PARMAK İZİ"] },
+        { word: "PENALTI", forbidden: ["KALECİ", "VURUŞ", "TOP", "KALE", "BEYAZ NOKTA"] },
         { word: "ŞARJ ALETİ", forbidden: ["KABLO", "PRİZ", "BATARYA", "TELEFON", "DOLMAK"] },
-        { word: "ALARMSIZ UYANMAK", forbidden: ["SABAH", "ZİL", "YATAK", "ERKEN", "TATİL"] },
-        { word: "BOZUK PARA", forbidden: ["MADENİ", "LİRA", "KURUŞ", "CÜZDAN", "OTOBÜS"] },
-        { word: "TOPLU TAŞIMA", forbidden: ["OTOBÜS", "METRO", "DURAK", "KART", "YOLCU"] },
-        { word: "SÜRPRİZ PARTİ", forbidden: ["DOĞUM GÜNÜ", "PASTA", "GİZLİ", "MUM", "KUTLAMA"] },
-        { word: "KARANTİNA", forbidden: ["EV", "İZOLASYON", "HASTALIK", "KAPALI", "SÜRE"] },
-        { word: "FRİGİD", forbidden: ["SOĞUK", "BUZDOLABI", "YİYECEK", "KAPAK", "MUTFAK"] },
-        { word: "TELEFON HAFIZASI", forbidden: ["DOLU", "FOTOĞRAF", "VİDEO", "SİLMEK", "GİGABAYT"] },
-        { word: "KREDİ KARTI", forbidden: ["BANKA", "TAKSİT", "LİMİT", "BORÇ", "POS"] },
-        { word: "KARAOKE", forbidden: ["ŞARKI", "MİKROFON", "SÖYLEMEK", "EKRAN", "SES"] }
+        { word: "KREDİ KARTI", forbidden: ["BANKA", "TAKSİT", "LİMİT", "BORÇ", "TEMASSIZ"] },
+        { word: "KARAOKE", forbidden: ["ŞARKI", "MİKROFON", "SÖYLEMEK", "EKRAN", "SES"] },
+        { word: "ASANSÖR", forbidden: ["KAT", "BİNMEK", "İNMEK", "ÇIKMAK", "DÜĞME"] },
+        { word: "BUZDOLABI", forbidden: ["SOĞUK", "MUTFAK", "YEMEK", "DERİN DONDURUCU", "KAPAK"] },
+        { word: "GÖZLÜK", forbidden: ["GÖZ", "CAM", "ÇERÇEVE", "GÖRMEK", "NUMARA"] },
+        { word: "ŞEMSİYE", forbidden: ["YAĞMUR", "ISLANMAK", "AÇMAK", "HAVA", "RÜZGAR"] },
+        { word: "ÇAYDANLIK", forbidden: ["DEMLİK", "SU", "KAYNAMAK", "OCAK", "BARDAK"] },
+        { word: "KÜTÜPHANE", forbidden: ["KİTAP", "SESSİZ", "OKUMAK", "DERS", "ÖDÜNÇ"] },
+        { word: "AMBULANS", forbidden: ["HASTA", "SİREN", "HASTANE", "ACİL", "112"] },
+        { word: "PASAPORT", forbidden: ["YURT DIŞI", "VİZE", "UÇAK", "KİMLİK", "SINIR"] },
+        { word: "DİŞ FIRÇASI", forbidden: ["MACUN", "AĞIZ", "SABAH", "TEMİZ", "ÇÜRÜK"] },
+        { word: "PİZZA", forbidden: ["İTALYAN", "HAMUR", "PEYNİR", "DİLİM", "SUCUK"] },
+        { word: "PUSULA", forbidden: ["YÖN", "KUZEY", "GÜNEY", "HARİTA", "KAYBOLMAK"] },
+        { word: "TİYATRO", forbidden: ["SAHNE", "OYUNCU", "PERDE", "ALKIŞ", "SİNEMA"] },
+        { word: "MÜZE", forbidden: ["TARİH", "ESER", "GEZMEK", "TABLO", "BİLET"] },
+        { word: "KUMBARA", forbidden: ["PARA", "BİRİKTİRMEK", "BOZUK", "KIRMAK", "ÇOCUK"] },
+        { word: "YASTIK", forbidden: ["UYUMAK", "YATAK", "BAŞ", "YORGAN", "KILIF"] },
+        { word: "TERAZİ", forbidden: ["TARTI", "KİLO", "AĞIRLIK", "BURÇ", "DENGE"] },
+        { word: "MİKROSKOP", forbidden: ["KÜÇÜK", "BÜYÜTMEK", "LABORATUVAR", "HÜCRE", "BAKMAK"] },
+        { word: "ASTRONOT", forbidden: ["UZAY", "AY", "ROKET", "KIYAFET", "YERÇEKİMİ"] },
+        { word: "AVUKAT", forbidden: ["MAHKEME", "SAVUNMA", "HAKİM", "DAVA", "CÜBBE"] },
+        { word: "KORSAN", forbidden: ["GEMİ", "HAZİNE", "GÖZ BANDI", "DENİZ", "PAPAĞAN"] },
+        { word: "HAYALET", forbidden: ["KORKU", "BEYAZ", "RUH", "GÖRÜNMEZ", "PERİLİ"] },
+        { word: "VOLKAN", forbidden: ["YANARDAĞ", "LAV", "PATLAMAK", "KÜL", "MAGMA"] },
+        { word: "KAKTÜS", forbidden: ["ÇÖL", "DİKEN", "SU", "BİTKİ", "SAKSI"] },
+        { word: "PENGUEN", forbidden: ["KUTUP", "KUŞ", "UÇAMAMAK", "BUZ", "SİYAH BEYAZ"] },
+        { word: "BUKALEMUN", forbidden: ["RENK", "DEĞİŞTİRMEK", "KERTENKELE", "GİZLENMEK", "HAYVAN"] },
+        { word: "PİRAMİT", forbidden: ["MISIR", "FİRAVUN", "ÜÇGEN", "TARİH", "MEZAR"] },
+        { word: "KARANTİNA", forbidden: ["EV", "HASTALIK", "İZOLASYON", "MASKE", "YASAK"] },
+        { word: "SPONSOR", forbidden: ["DESTEK", "PARA", "REKLAM", "MARKA", "ETKİNLİK"] },
+        { word: "ENFLASYON", forbidden: ["ZAM", "FİYAT", "PARA", "EKONOMİ", "PAHALI"] },
+        { word: "MÜLAKAT", forbidden: ["İŞ", "SORU", "GÖRÜŞME", "HEYECAN", "CV"] },
+        { word: "STAJYER", forbidden: ["ÖĞRENCİ", "İŞ", "DENEYİM", "OFİS", "YENİ"] },
+        { word: "METROBÜS", forbidden: ["İSTANBUL", "KALABALIK", "DURAK", "TRAFİK", "KÖPRÜ"] },
+        { word: "KÖPRÜ", forbidden: ["BOĞAZ", "GEÇMEK", "DENİZ", "ARABA", "YAKA"] },
+        { word: "ÇİĞ KÖFTE", forbidden: ["LAVAŞ", "MARUL", "ACI", "NAR EKŞİSİ", "AYRAN"] },
+        { word: "KAHVALTI", forbidden: ["SABAH", "PEYNİR", "ZEYTİN", "YUMURTA", "ÇAY"] },
+        { word: "MENEMEN", forbidden: ["YUMURTA", "DOMATES", "BİBER", "SOĞAN", "TAVA"] },
+        { word: "BAKLAVA", forbidden: ["TATLI", "ANTEP", "FISTIK", "ŞERBET", "YUFKA"] },
+        { word: "TÜRK KAHVESİ", forbidden: ["FİNCAN", "FAL", "TELVE", "KÖPÜK", "SU"] },
+        { word: "NAZAR BONCUĞU", forbidden: ["MAVİ", "GÖZ", "İNANÇ", "KORUMAK", "TAKMAK"] },
+        { word: "DÜĞÜN", forbidden: ["GELİN", "DAMAT", "HALAY", "ALTIN", "SALON"] },
+        { word: "ASKERLİK", forbidden: ["VATAN", "ŞAFAK", "KIŞLA", "NÖBET", "KAMUFLAJ"] },
+        { word: "EHLİYET", forbidden: ["ARABA", "SÜRÜCÜ", "SINAV", "TRAFİK", "BELGE"] },
+        { word: "OTOPARK", forbidden: ["ARABA", "PARK ETMEK", "ÜCRET", "YER", "AVM"] },
+        { word: "NAVİGASYON", forbidden: ["YOL", "HARİTA", "TARİF", "KONUM", "SAĞA DÖN"] },
+        { word: "KULAKLIK", forbidden: ["MÜZİK", "SES", "KABLOSUZ", "TAKMAK", "TELEFON"] },
+        { word: "KLAVYE", forbidden: ["TUŞ", "YAZMAK", "BİLGİSAYAR", "HARF", "FARE"] },
+        { word: "Wİ-Fİ", forbidden: ["İNTERNET", "MODEM", "ŞİFRE", "KABLOSUZ", "BAĞLANMAK"] },
+        { word: "SELFIE", forbidden: ["ÖZÇEKİM", "FOTOĞRAF", "KAMERA", "TELEFON", "POZ"] },
+        { word: "FENOMEN", forbidden: ["SOSYAL MEDYA", "TAKİPÇİ", "ÜNLÜ", "VİDEO", "İNTERNET"] },
+        { word: "PODCAST", forbidden: ["DİNLEMEK", "YAYIN", "SES", "KONUŞMA", "RADYO"] },
+        { word: "SPOILER", forbidden: ["FİLM", "DİZİ", "SON", "SÖYLEMEK", "HEYECAN"] },
+        { word: "FRAGMAN", forbidden: ["FİLM", "TANITIM", "KISA", "SİNEMA", "İZLEMEK"] },
+        { word: "DUBLAJ", forbidden: ["SESLENDİRME", "FİLM", "YABANCI", "TÜRKÇE", "KONUŞMAK"] },
+        { word: "ALATURKA", forbidden: ["TUVALET", "ESKİ", "MÜZİK", "TARZ", "GELENEKSEL"] },
+        { word: "NOSTALJİ", forbidden: ["ESKİ", "GEÇMİŞ", "ÖZLEM", "HATIRA", "ÇOCUKLUK"] },
+        { word: "DEJAVU", forbidden: ["AN", "YAŞAMAK", "TEKRAR", "HİS", "HATIRLAMAK"] },
+        { word: "İRONİ", forbidden: ["TERS", "ALAY", "SÖYLEMEK", "MİZAH", "ANLAM"] },
+        { word: "EMPATİ", forbidden: ["YERİNE KOYMAK", "ANLAMAK", "DUYGU", "HİSSETMEK", "BAŞKASI"] },
+        { word: "KİBİR", forbidden: ["BÜYÜKLENMEK", "EGO", "GURUR", "ÜSTÜN", "TEVAZU"] },
+        { word: "İNAT", forbidden: ["ISRAR", "KEÇİ", "VAZGEÇMEMEK", "DEDİĞİM DEDİK", "FİKİR"] },
+        { word: "PANİK ATAK", forbidden: ["KORKU", "HEYECAN", "NEFES", "KALP", "KRİZ"] },
+        { word: "UĞUR BÖCEĞİ", forbidden: ["KIRMIZI", "SİYAH", "NOKTA", "UÇMAK", "ŞANS"] },
+        { word: "KARINCA", forbidden: ["ÇALIŞKAN", "BÖCEK", "KÜÇÜK", "YUVA", "AĞUSTOS"] },
+        { word: "YARASA", forbidden: ["GECE", "MAĞARA", "UÇMAK", "KÖR", "VAMPİR"] },
+        { word: "AHTAPOT", forbidden: ["DENİZ", "SEKİZ", "KOL", "MÜREKKEP", "YUMUŞAKÇA"] },
+        { word: "ZÜRAFA", forbidden: ["BOYUN", "UZUN", "HAYVAN", "AFRİKA", "BENEKLİ"] },
+        { word: "KİRPİ", forbidden: ["DİKEN", "OK", "HAYVAN", "YUVARLANMAK", "KÜÇÜK"] },
+        { word: "BAMBU", forbidden: ["AĞAÇ", "PANDA", "ORMAN", "ÇUBUK", "ASYA"] },
+        { word: "SAHRA ÇÖLÜ", forbidden: ["KUM", "SICAK", "AFRİKA", "SUSUZ", "DEVE"] },
+        { word: "EVEREST", forbidden: ["DAĞ", "ZİRVE", "YÜKSEK", "TIRMANMAK", "KAR"] },
+        { word: "OKYANUS", forbidden: ["DENİZ", "BÜYÜK", "SU", "BALİNA", "GEMİ"] },
+        { word: "ŞELALE", forbidden: ["SU", "YÜKSEK", "AKMAK", "DOĞA", "DÖKÜLMEK"] },
+        { word: "MAĞARA", forbidden: ["KARANLIK", "KAYA", "YARASA", "İÇERİ", "TARİH ÖNCESİ"] },
+        { word: "DEPREM", forbidden: ["SALLANMAK", "FAY", "YIKILMAK", "AFET", "ARTÇI"] },
+        { word: "GÖKKUŞAĞI", forbidden: ["YAĞMUR", "GÜNEŞ", "RENK", "YEDİ", "GÖKYÜZÜ"] },
+        { word: "TUTULMA", forbidden: ["GÜNEŞ", "AY", "KARANLIK", "DÜNYA", "GÖLGE"] },
+        { word: "METEOR", forbidden: ["UZAY", "TAŞ", "DÜŞMEK", "YILDIZ", "DÜNYA"] },
+        { word: "TELESKOP", forbidden: ["UZAY", "YILDIZ", "BAKMAK", "GEZEGEN", "YAKINLAŞTIRMAK"] },
+        { word: "ÇAPA", forbidden: ["GEMİ", "DENİZ", "DURMAK", "DEMİR", "ATMAK"] },
+        { word: "DENİZ FENERİ", forbidden: ["IŞIK", "GEMİ", "KIYI", "GECE", "KULE"] },
+        { word: "PARAŞÜT", forbidden: ["UÇAK", "ATLAMAK", "HAVA", "AÇILMAK", "GÖKYÜZÜ"] },
+        { word: "TELEFERİK", forbidden: ["DAĞ", "KABİN", "HALAT", "YUKARI", "MANZARA"] },
+        { word: "TRAMVAY", forbidden: ["RAY", "TREN", "ŞEHİR", "DURAK", "ELEKTRİK"] },
+        { word: "BİSİKLET", forbidden: ["PEDAL", "İKİ TEKER", "SÜRMEK", "GİDON", "ZİNCİR"] },
+        { word: "KAYKAY", forbidden: ["TEKERLEK", "TAHTA", "DENGE", "SÜRMEK", "PARK"] },
+        { word: "BAVUL", forbidden: ["TATİL", "EŞYA", "YOLCULUK", "VALİZ", "UÇAK"] },
+        { word: "ÇADIR", forbidden: ["KAMP", "UYUMAK", "DOĞA", "KURMAK", "TULUM"] },
+        { word: "FENER", forbidden: ["IŞIK", "KARANLIK", "PİL", "AYDINLATMAK", "GECE"] },
+        { word: "TERMOMETRE", forbidden: ["SICAKLIK", "ATEŞ", "DERECE", "ÖLÇMEK", "HASTA"] },
+        { word: "STETESKOP", forbidden: ["DOKTOR", "KALP", "DİNLEMEK", "BOYUN", "MUAYENE"] },
+        { word: "RÖNTGEN", forbidden: ["KEMİK", "KIRIK", "FİLM", "HASTANE", "IŞIN"] },
+        { word: "ALÇI", forbidden: ["KIRIK", "KOL", "BACAK", "BEYAZ", "İMZA"] },
+        { word: "AŞI", forbidden: ["İĞNE", "HASTALIK", "KORUMAK", "DOKTOR", "HEMŞİRE"] },
+        { word: "REÇETE", forbidden: ["DOKTOR", "İLAÇ", "ECZANE", "YAZMAK", "HASTA"] },
+        { word: "KRAMP", forbidden: ["KAS", "AĞRI", "BACAK", "YÜZMEK", "KASILMAK"] },
+        { word: "HİPNOZ", forbidden: ["UYKU", "SAAT", "BİLİNÇALTI", "TELKİN", "SALLAMAK"] },
+        { word: "KABUS", forbidden: ["RÜYA", "KORKU", "GECE", "UYANMAK", "TERLEMEK"] },
+        { word: "HORLAMAK", forbidden: ["UYUMAK", "SES", "GECE", "BURUN", "RAHATSIZ"] },
+        { word: "NİNNİ", forbidden: ["BEBEK", "UYUMAK", "ŞARKI", "ANNE", "BEŞİK"] },
+        { word: "EMZİK", forbidden: ["BEBEK", "AĞIZ", "AĞLAMAK", "BİBERON", "PLASTİK"] },
+        { word: "BEŞİK", forbidden: ["BEBEK", "SALLAMAK", "UYUMAK", "YATAK", "ÇOCUK"] },
+        { word: "OYUNCAK", forbidden: ["ÇOCUK", "OYNAMAK", "BEBEK", "ARABA", "HEDİYE"] },
+        { word: "UÇURTMA", forbidden: ["RÜZGAR", "İP", "GÖKYÜZÜ", "KUYRUK", "UÇURMAK"] },
+        { word: "SALINCAK", forbidden: ["PARK", "SALLANMAK", "ÇOCUK", "ZİNCİR", "KAYDIRAK"] },
+        { word: "TRAMPOLİN", forbidden: ["ZIPLAMAK", "YAY", "HAVADA", "SPOR", "EĞLENCE"] },
+        { word: "BİLMECE", forbidden: ["SORU", "CEVAP", "BULMAK", "DÜŞÜNMEK", "TEKERLEME"] },
+        { word: "BULMACA", forbidden: ["GAZETE", "KARE", "KELİME", "ÇÖZMEK", "KALEM"] },
+        { word: "SATRANÇ", forbidden: ["ŞAH", "MAT", "VEZİR", "PİYON", "TAHTA"] },
+        { word: "TAVLA", forbidden: ["ZAR", "PUL", "KAPI", "MARS", "OYUN"] },
+        { word: "DOMİNO", forbidden: ["TAŞ", "NOKTA", "DİZMEK", "YIKILMAK", "OYUN"] },
+        { word: "İSKAMBİL", forbidden: ["KAĞIT", "KUPA", "MAÇA", "KARO", "SİNEK"] },
+        { word: "PİYANGO", forbidden: ["BİLET", "İMRAMİYE", "YILBAŞI", "ŞANS", "ÇEKİLİŞ"] },
+        { word: "KUMANDA", forbidden: ["TELEVİZYON", "KANAL", "TUŞ", "PİL", "DEĞİŞTİRMEK"] },
+        { word: "ANTEN", forbidden: ["SİNYAL", "ÇATI", "TELEVİZYON", "ÇANAK", "RADYO"] },
+        { word: "HOPARLÖR", forbidden: ["SES", "MÜZİK", "YÜKSEK", "DİNLEMEK", "BAS"] },
+        { word: "MİKROFON", forbidden: ["SES", "KONUŞMAK", "ŞARKI", "SAHNE", "KAYIT"] },
+        { word: "PROJEKSİYON", forbidden: ["PERDE", "SUNUM", "YANSITMAK", "IŞIK", "SINIF"] },
+        { word: "TEBEŞİR", forbidden: ["TAHTA", "YAZMAK", "BEYAZ", "OKUL", "TOZ"] },
+        { word: "SİLGİ", forbidden: ["KALEM", "YANLIŞ", "TEMİZLEMEK", "DEFTER", "KAUÇUK"] },
+        { word: "PERGEL", forbidden: ["DAİRE", "ÇİZMEK", "MATEMATİK", "UÇ", "GEOMETRİ"] },
+        { word: "CETVEL", forbidden: ["ÖLÇMEK", "ÇİZGİ", "SANTİMETRE", "DÜZ", "MATEMATİK"] },
+        { word: "ZIMBA", forbidden: ["KAĞIT", "TEL", "BİRLEŞTİRMEK", "OFİS", "BASMAK"] },
+        { word: "ATAŞ", forbidden: ["KAĞIT", "TUTTURMAK", "METAL", "OFİS", "DOSYA"] },
+        { word: "MÜREKKEP", forbidden: ["KALEM", "YAZI", "SİYAH", "MAVİ", "DOLMA"] },
+        { word: "ZARF", forbidden: ["MEKTUP", "POSTA", "PUL", "KAĞIT", "KAPATMAK"] },
+        { word: "TAKVİM", forbidden: ["GÜN", "AY", "YIL", "TARİH", "YAPRAK"] },
+        { word: "AJANDA", forbidden: ["NOT", "PLAN", "TARİH", "DEFTER", "RANDEVU"] },
+        { word: "KUM SAATİ", forbidden: ["ZAMAN", "AKMAK", "CAM", "TERS", "SÜRE"] },
+        { word: "GÜNEŞ SAATİ", forbidden: ["GÖLGE", "ZAMAN", "IŞIK", "ESKİ", "TAŞ"] },
+        { word: "ŞÖMİNE", forbidden: ["ATEŞ", "ODUN", "KIŞ", "ISINMAK", "BACA"] },
+        { word: "KALORİFER", forbidden: ["PETEK", "ISINMAK", "DOĞALGAZ", "KIŞ", "SICAK"] },
+        { word: "KLİMA", forbidden: ["SOĞUK", "SICAK", "YAZ", "HAVA", "KUMANDA"] },
+        { word: "VANTİLATÖR", forbidden: ["RÜZGAR", "PERVANE", "YAZ", "SERİN", "DÖNMEK"] },
+        { word: "SÜPÜRGE", forbidden: ["TEMİZLİK", "TOZ", "ELEKTRİKLİ", "HALI", "ÇEKMEK"] },
+        { word: "ÜTÜ", forbidden: ["KIRIŞIK", "KIYAFET", "BUHAR", "SICAK", "GÖMLEK"] },
+        { word: "MANDAL", forbidden: ["ÇAMAŞIR", "ASMAK", "İP", "SIKIŞTIRMAK", "BALKON"] },
+        { word: "ASKI", forbidden: ["DOLAP", "KIYAFET", "CEKET", "GÖMLEK", "ASMAK"] },
+        { word: "FERMUAR", forbidden: ["MONT", "PANTOLON", "AÇMAK", "KAPATMAK", "DİŞ"] },
+        { word: "DÜĞME", forbidden: ["GÖMLEK", "İLİK", "DİKMEK", "KAPATMAK", "KOPMAK"] },
+        { word: "KRAVAT", forbidden: ["TAKIM ELBİSE", "BOYUN", "BAĞLAMAK", "GÖMLEK", "RESMİ"] },
+        { word: "PAPYON", forbidden: ["BOYUN", "KELEBEK", "SMOKİN", "TAKIM", "DÜĞÜN"] },
+        { word: "KEMER", forbidden: ["PANTOLON", "BEL", "TOKA", "DERİ", "SIKMAK"] },
+        { word: "ELDİVEN", forbidden: ["EL", "KIŞ", "SOĞUK", "PARMAK", "TAKMAK"] },
+        { word: "ATKI", forbidden: ["BOYUN", "KIŞ", "SOĞUK", "ÖRMEK", "BERE"] },
+        { word: "TERLİK", forbidden: ["EV", "AYAK", "YAZ", "PARMAK ARASI", "GİYMEK"] },
+        { word: "ÇİZME", forbidden: ["YAĞMUR", "KAR", "AYAKKABI", "UZUN", "KIŞ"] },
+        { word: "TOPUKLU", forbidden: ["AYAKKABI", "KADIN", "UZUN", "YÜRÜMEK", "İNCE"] },
+        { word: "PERUK", forbidden: ["SAÇ", "KEL", "TAKMAK", "SAHTE", "BAŞ"] },
+        { word: "BIYIK", forbidden: ["SAKAL", "DUDAK", "ÜST", "ERKEK", "TIRAŞ"] },
+        { word: "GAMZE", forbidden: ["YANAK", "GÜLMEK", "ÇUKUR", "YÜZ", "TATLI"] },
+        { word: "ÇİL", forbidden: ["YÜZ", "GÜNEŞ", "NOKTA", "KAHVERENGİ", "BURUN"] },
+        { word: "DÖVME", forbidden: ["DERİ", "İĞNE", "MÜREKKEP", "KALICI", "DESEN"] },
+        { word: "PARFÜM", forbidden: ["KOKU", "SIKMAK", "ŞİŞE", "GÜZEL", "TEN"] },
+        { word: "MAKYAJ", forbidden: ["RUJ", "YÜZ", "AYNA", "KADIN", "FONDÖTEN"] },
+        { word: "OMLET", forbidden: ["YUMURTA", "TAVA", "KAHVALTI", "ÇIRPMMAK", "PEYNİR"] },
+        { word: "KREP", forbidden: ["HAMUR", "İNCE", "TAVA", "KAHVALTI", "ÇİKOLATA"] },
+        { word: "WAFFLE", forbidden: ["HAMUR", "ÇİKOLATA", "MEYVE", "TATLI", "KARE"] },
+        { word: "DONDURMA", forbidden: ["SOĞUK", "YAZ", "KÜLAH", "KÜLAH", "MARAŞ"] },
+        { word: "PATLAMIŞ MISIR", forbidden: ["SİNEMA", "TUZLU", "TENCERE", "FİLM", "BEYAZ"] },
+        { word: "TURŞU", forbidden: ["SİRKE", "LİMON", "SALATALIK", "LAHANA", "EKŞİ"] },
+        { word: "REÇEL", forbidden: ["KAHVALTI", "ÇİLEK", "TATLI", "ŞEKER", "KAVANOZ"] },
+        { word: "BAL", forbidden: ["ARI", "KOVAN", "TATLI", "KAHVALTI", "PETEK"] },
+        { word: "ZEYTİNYAĞI", forbidden: ["EGE", "SALATA", "SIVI", "AĞAÇ", "SIZMA"] },
+        { word: "SARIMSAK", forbidden: ["KOKU", "BEYAZ", "DİŞ", "SOĞAN", "MANTI"] },
+        { word: "TARÇIN", forbidden: ["BAHARAT", "SAHLEP", "KOKULU", "KAHVERENGİ", "SÜTLAÇ"] },
+        { word: "KAKAO", forbidden: ["ÇİKOLATA", "KEK", "TOZ", "SÜT", "KAHVERENGİ"] },
+        { word: "ESPRESSO", forbidden: ["KAHVE", "SERT", "KÜÇÜK", "İTALYAN", "KAFEİN"] },
+        { word: "LİMONATA", forbidden: ["SOĞUK", "YAZ", "SARI", "EKŞİ", "NANE"] },
+        { word: "AYRAN", forbidden: ["YOĞURT", "SU", "TUZ", "KÖPÜK", "DÖNER"] },
+        { word: "BOZA", forbidden: ["KIŞ", "TARÇIN", "LEBLEBİ", "KOYU", "İÇECEK"] },
+        { word: "SAHLEP", forbidden: ["KIŞ", "SICAK", "SÜT", "TARÇIN", "İÇECEK"] },
+        { word: "KESTANE", forbidden: ["KIŞ", "SOBA", "ÇİZMEK", "KEBAP", "KABUK"] },
+        { word: "KARDAN ADAM", forbidden: ["KIŞ", "HAVUÇ", "SOĞUK", "BEYAZ", "ATKI"] },
+        { word: "KIZAK", forbidden: ["KAR", "KAYMAK", "KIŞ", "DAĞ", "ÇOCUK"] },
+        { word: "ÇIĞ", forbidden: ["KAR", "DAĞ", "DÜŞMEK", "SES", "TEHLİKE"] },
+        { word: "BUZUL", forbidden: ["KUTUP", "ERİMMEK", "SOĞUK", "DENİZ", "TİTANİK"] },
+        { word: "SERAP", forbidden: ["ÇÖL", "SU", "HAYAL", "SICAK", "GÖRMEK"] },
+        { word: "VAHA", forbidden: ["ÇÖL", "SU", "PALMİYE", "YEŞİL", "DEVE"] },
+        { word: "KANYON", forbidden: ["VADİ", "DERİN", "KAYA", "NEHİR", "DOĞA"] },
+        { word: "KRATER", forbidden: ["AY", "ÇUKUR", "METEOR", "YANARDAĞ", "VOLKAN"] },
+        { word: "KUTUP YILDIZI", forbidden: ["KUZEY", "YÖN", "GECE", "GÖKYÜZÜ", "PARLAK"] },
+        { word: "SAMANYOLU", forbidden: ["GALAKSİ", "YILDIZ", "UZAY", "GEZEGEN", "DÜNYA"] },
+        { word: "KARA DELİK", forbidden: ["UZAY", "ÇEKİM", "IŞIK", "YILDIZ", "EVREN"] },
+        { word: "YERÇEKİMİ", forbidden: ["NEWTON", "ELMA", "DÜŞMEK", "UZAY", "DÜNYA"] },
+        { word: "MIKNATIS", forbidden: ["ÇEKMEK", "DEMİR", "KUTUP", "İTMEK", "METAL"] },
+        { word: "PRİZMA", forbidden: ["IŞIK", "ÜÇGEN", "RENK", "CAM", "KIRILMAK"] },
+        { word: "MERCEK", forbidden: ["CAM", "BÜYÜTEÇ", "GÖZLÜK", "KAMERA", "ODAK"] },
+        { word: "PİL", forbidden: ["ENERJİ", "KUMANDA", "ARTI", "EKSİ", "BİTMMEK"] },
+        { word: "JENERATÖR", forbidden: ["ELEKTRİK", "KESİNTİ", "BENZİN", "MOTOR", "ENERJİ"] },
+        { word: "RÜZGAR GÜLÜ", forbidden: ["ENERJİ", "PERVANE", "ELEKTRİK", "HAVA", "DÖNMEK"] },
+        { word: "BARAJ", forbidden: ["SU", "ELEKTRİK", "GÖL", "DUVAR", "ENERJİ"] },
+        { word: "FABRİKA", forbidden: ["ÜRETİM", "İŞÇİ", "MAKİNE", "BACA", "SANAYİ"] },
+        { word: "İHRACAT", forbidden: ["SATMAK", "YURT DIŞI", "ÜLKE", "MAL", "İTHALAT"] },
+        { word: "BORSA", forbidden: ["HİSSE", "YATIRIM", "PARA", "DÜŞMEK", "YÜKSELMEK"] },
+        { word: "NOTER", forbidden: ["ONAY", "İMZA", "BELGE", "VEKALET", "RESMİ"] },
+        { word: "TAPU", forbidden: ["EV", "ARSA", "MÜLK", "SAHİP", "BELGE"] },
+        { word: "MİRAS", forbidden: ["ÖLÜM", "PARA", "MAL", "KALMAK", "AİLE"] },
+        { word: "TANIK", forbidden: ["MAHKEME", "ŞAHİT", "GÖRMEK", "İFADE", "HAKİM"] },
+        { word: "KELEPÇE", forbidden: ["POLİS", "SUÇLU", "EL", "DEMİR", "TUTUKLAMAK"] },
+        { word: "DEDEKTİF", forbidden: ["İPUCU", "GİZEM", "ARAŞTIRMAK", "SUÇ", "BÜYÜTEÇ"] },
+        { word: "CASUS", forbidden: ["AJAN", "GİZLİ", "BİLGİ", "SIZMAK", "SPYFALL"] }
     ];
 
-    const EXTRA_TABU_WORDS = [
-        "ABONE", "ACENTE", "ADALET", "ADRES", "AFİŞ", "AJANDA", "AKADEMİ", "AKIL", "AKŞAMÜSTÜ", "ALBÜM",
-        "ALKIŞ", "AMBALAJ", "AMBULANS", "ANAYASA", "ANIT", "ANKET", "ANTRENMAN", "APARTMAN", "ARABA", "ARŞİV",
-        "ASANSÖR", "ASKI", "ASTROLOG", "ATÖLYE", "AVUKAT", "AYAKKABI", "AYNA", "AYRAN", "AZİMLİ", "BABAANNE",
-        "BADMİNTON", "BAGAJ", "BAHÇE", "BAHARAT", "BALIKÇI", "BALKON", "BALON", "BANYO", "BARAJ", "BARKOD",
-        "BASKETBOL", "BAŞARI", "BATARYA", "BAYRAM", "BEKÇİ", "BELGESEL", "BENZİN", "BERBER", "BESLENME", "BESTE",
-        "BETON", "BEYAZ EŞYA", "BİBER", "BİLET", "BİLİM", "BİLGİ", "BİSİKLET", "BİTKİ", "BLOKNOT", "BOĞAZ",
-        "BOMBA", "BONCUK", "BORÇ", "BOŞLUK", "BOTANİK", "BOYACI", "BOYLAM", "BÖREK", "BRÖVE", "BULUT",
-        "BURÇ", "BURS", "BÜFE", "BÜTÇE", "BÜYÜTEÇ", "CADDE", "CAFÉ", "CAMİ", "CAMP", "CANAVAR",
-        "CANKURTARAN", "CEBİR", "CEKET", "CENNET", "CERRAH", "CEVAP", "CEVİZ", "CEZA", "CİHAZ", "CİMRİ",
-        "CİNAYET", "CİRO", "COĞRAFYA", "CUMHURİYET", "CÜZDAN", "ÇADIR", "ÇAĞLAYAN", "ÇAKMAK", "ÇAMAŞIR", "ÇANTA",
-        "ÇARŞAF", "ÇARŞI", "ÇATAL", "ÇATI", "ÇAYDANLIK", "ÇEKİRDEK", "ÇEKİM", "ÇELEBİ", "ÇEMBER", "ÇEŞME",
-        "ÇEVİRİ", "ÇİÇEK", "ÇİFTÇİ", "ÇİKOLATA", "ÇİZGİ", "ÇİZMELİ", "ÇOBAN", "ÇOCUKLUK", "ÇORAP", "ÇORBA",
-        "ÇÖLYAK", "ÇÖP KUTUSU", "ÇUVAL", "DAĞCILIK", "DALGIÇ", "DAMAT", "DANS", "DAVETİYE", "DAVUL", "DEFA",
-        "DEFİLE", "DEFTER", "DEĞER", "DEĞİRMEN", "DEKOR", "DELİL", "DENEME", "DENEY", "DENİZALTI", "DEPO",
-        "DERGİ", "DERİN", "DERSHANE", "DESTAN", "DETAY", "DEVLET", "DİALOG", "DİBEK", "DİDİM", "DİGİTAL",
-        "DİKEN", "DİKİŞ", "DİLENCİ", "DİMAĞ", "DİNAMİT", "DİNLENME", "DİPLOMA", "DİREKSİYON", "DİSKO", "DİZİ",
-        "DOĞA", "DOĞRULUK", "DOĞUM", "DOKTOR", "DOLAP", "DOLMA", "DOLUNAY", "DOMATES", "DONANMA", "DORUK",
-        "DOSTLUK", "DOSYA", "DÖVİZ", "DRAMA", "DRON", "DUA", "DUDAK", "DUVAR", "DÜĞÜN", "DÜKKAN",
-        "DÜNYA", "DÜRÜST", "DÜŞÜNCE", "DÜZEN", "ECZANE", "EDEBİYAT", "EFSANE", "EGZERSİZ", "EKİP", "EKMEK",
-        "EKONOMİ", "EKRAN", "EKSEN", "ELBİSE", "ELDİVEN", "ELEKTRİK", "ELMAS", "EMANET", "EMEK", "EMLAK",
-        "ENERJİ", "ENFLASYON", "ENGEL", "ENSTRÜMAN", "ERKEN", "ESER", "ESKİ", "ESNEK", "ESPRİ", "ESTETİK",
-        "ETKİNLİK", "EVRAK", "EVRİM", "EZAN", "FABRİKA", "FAKÜLTE", "FANUS", "FARE", "FATURA", "FAZLA",
-        "FELEK", "FENER", "FERİBOT", "FESTİVAL", "FIÇI", "FIKRA", "FIRIN", "FIRTINA", "FISILTI", "FİDAN",
-        "FİGÜR", "FİİLİ", "FİKRİYAT", "FİLM", "FİLTRE", "FİNAL", "FİNANS", "FİNCAN", "FİRAVUN", "FİŞEK",
-        "FLAMİNGO", "FLÜT", "FOTOĞRAF", "FREN", "FUTBOL", "GALAKSİ", "GALERİ", "GARAJ", "GARDIROP", "GARSON",
-        "GAZETE", "GECEKONDU", "GELENEK", "GELİN", "GEMİ", "GENÇLİK", "GENEL", "GEOMETRİ", "GERÇEK", "GERGİN",
-        "GEZİ", "GİTAR", "GİYİM", "GİZEM", "GÖBEK", "GÖÇMEN", "GÖKYÜZÜ", "GÖLGE", "GÖMLEK", "GÖNÜLLÜ",
-        "GÖRÜŞME", "GÖSTERİ", "GÖZLÜK", "GRAFİK", "GRAMER", "GREV", "GRUP", "GÜBRE", "GÜÇLÜ", "GÜLEN",
-        "GÜMRÜK", "GÜMÜŞ", "GÜNDEM", "GÜNEŞLİK", "GÜVEN", "GÜVERCİN", "GÜZEL", "HABER", "HAFIZA", "HAFTA",
-        "HAFTASONU", "HAKEM", "HALAT", "HALI", "HALK", "HAMAK", "HAMİLE", "HAMUR", "HANÇER", "HAREKET",
-        "HARİTA", "HARMAN", "HASAT", "HASRET", "HASTA", "HATA", "HATIRA", "HAVAALANI", "HAVUÇ", "HAVUZ",
-        "HAYAL", "HAYAT", "HAYVAN", "HAZİNE", "HAZIRLIK", "HEDEF", "HEDİYE", "HEKİM", "HELİKOPTER", "HELVA",
-        "HEMŞİRE", "HENÜZ", "HESAP", "HEYKEL", "HIZLI", "HİKAYE", "HİLE", "HİSSE", "HİTABET", "HİJYEN",
-        "HOBİ", "HOŞGÖRÜ", "HOSTES", "HUKUK", "HUZUR", "HÜCRE", "HÜZÜN", "ISITICI", "ISLIK", "IŞIK",
-        "İBADET", "İÇECEK", "İÇERİ", "İDARE", "İDDİA", "İFADE", "İFLAS", "İĞNE", "İHALE", "İHANET",
-        "İHTİMAL", "İHTİYAÇ", "İKİLEM", "İKLİM", "İKRAM", "İLÇE", "İLETİŞİM", "İLGİ", "İLHAM", "İLKBAHAR",
-        "İLKÖĞRETİM", "İMZA", "İNANÇ", "İNAT", "İNCİ", "İNDİRİM", "İNEK", "İNFAZ", "İNŞAAT", "İPEK",
-        "İPOTEK", "İRADE", "İRAYET", "İRONİ", "İSHAL", "İSKELE", "İSİM", "İSKENDER", "İSLAM", "İSTASYON",
-        "İSTEK", "İSTİFA", "İSTİHBARAT", "İSTİSNA", "İŞARET", "İŞÇİ", "İŞLEM", "İŞLETME", "İTAAT", "İTHALAT",
-        "İTTİFAK", "İYİMSER", "İZİN", "İZLEYİCİ", "JANDARMA", "JEOLOJİ", "JETON", "JİLET", "JOKER", "JÜRİ",
-        "KABAK", "KABİLE", "KABİN", "KABLO", "KABUK", "KABUL", "KAÇAK", "KADASTRO", "KADER", "KADIN",
-        "KADRO", "KAFES", "KAĞIT", "KAHRAMAN", "KAHVALTI", "KAHVE", "KALABALIK", "KALEM", "KALENDER", "KALİTE",
-        "KALKAN", "KALKINMA", "KALP", "KAMAN", "KAMERA", "KAMPANYA", "KANAL", "KANAT", "KANEPE", "KANUN",
-        "KANYON", "KAPAK", "KAPASİTE", "KAPİTAN", "KAPLAN", "KAPRİS", "KAPSAM", "KARAKOL", "KARAMELA", "KARAR",
-        "KARBON", "KARDEŞ", "KARGO", "KARİKATÜR", "KARİYER", "KARMAŞA", "KARNE", "KARPUZ", "KARTAL", "KARTEL",
-        "KARTON", "KARTPOSTAL", "KASAP", "KASA", "KASIM", "KAŞIK", "KATILIM", "KATKI", "KAVANOZ", "KAVGA",
-        "KAVRAM", "KAVUN", "KAYA", "KAYAK", "KAYBETMEK", "KAYIK", "KAYISI", "KAYIT", "KAYMAK", "KAYNAK",
-        "KAZA", "KAZANÇ", "KEBAP", "KEÇİ", "KEDİ", "KEFİL", "KELİME", "KEMAL", "KEMAN", "KEMER",
-        "KEMİK", "KENAR", "KEPÇE", "KERAMET", "KERVAN", "KESİNTİ", "KESİR", "KEŞİF", "KEVSER", "KILAVUZ",
-        "KILIÇ", "KILIF", "KIMILTI", "KINA", "KINAMA", "KIRMIZI", "KISMET", "KISITLAMA", "KIŞLA", "KIVANÇ",
-        "KIYI", "KIZILAY", "KİBİR", "KİBRİT", "KİLOGRAM", "KİMLİK", "KİMYA", "KİRA", "KİRAZ", "KİREÇ",
-        "KİRPİ", "KİTAPÇI", "KİTAP", "KLASİK", "KLAVYE", "KLİMA", "KLİP", "KLON", "KOALİSYON", "KOBRA",
-        "KOCA", "KOÇ", "KODLAMA", "KOKAİN", "KOKTEYL", "KOLAY", "KOLEKSİYON", "KOLERA", "KOLONYA", "KOLTUK",
-        "KOMEDİ", "KOMİSYON", "KOMŞU", "KONAK", "KONSENSÜS", "KONSERVE", "KONSER", "KONSOL", "KONTENJAN", "KONTROL",
-        "KONUŞMA", "KONYAK", "KOPUK", "KORİDOR", "KORKU", "KORNA", "KORUMA", "KOŞU", "KOTA", "KOVA",
-        "KOVBOY", "KOYUN", "KOZA", "KÖFTECİ", "KÖK", "KÖLE", "KÖMÜR", "KÖPEK", "KÖPRÜ", "KÖRFEZ",
-        "KÖŞE", "KÖTÜ", "KÖY", "KRAFT", "KRAVAT", "KREDİ", "KREMA", "KRİTER", "KRİZ", "KROKİ",
-        "KROM", "KRONİK", "KRONOMETRE", "KUBBE", "KUCAK", "KULE", "KULİS", "KULÜP", "KUMAŞ", "KUMBARA",
-        "KUMSAL", "KUNDAK", "KUPA", "KURABİYE", "KURAL", "KURBAN", "KURGU", "KURŞUN", "KURTULUŞ", "KURU",
-        "KUSUR", "KUŞAK", "KUTLAMA", "KUTUP", "KUZEN", "KUZEY", "KUZU", "KÜFE", "KÜL", "KÜLTÜR",
-        "KÜME", "KÜPE", "KÜRE", "KÜREK", "KÜRSÜ", "KÜRT", "KÜSMEK", "KÜTÜPHANE", "LABİRENT", "LABORATUVAR",
-        "LACİVERT", "LAĞIM", "LAHANA", "LALE", "LAMBA", "LANET", "LAPTOP", "LASTİK", "LAVAŞ", "LAYIK",
-        "LEBLEBİ", "LEĞEN", "LEKE", "LEOPAR", "LEVHA", "LEYLAK", "LEZZET", "LİDER", "LİF", "LİMAN",
-        "LİMİT", "LİMON", "LİRA", "LİSAN", "LİSTE", "LİTRE", "LOCA", "LOJİSTİK", "LOKAL", "LOKANTA",
-        "LOKMA", "LÜKS", "MACERA", "MADALYA", "MADDE", "MADEN", "MAĞAZA", "MAĞDUR", "MAĞRUR", "MAHALLE",
-        "MAHKEME", "MAHKUM", "MAHREM", "MAHSUL", "MAİYET", "MAKARNA", "MAKAS", "MAKBUZ", "MAKET", "MAKİNE",
-        "MAKYAJ", "MALZEME", "MAMUT", "MANAV", "MANİ", "MANİFEST", "MANKEN", "MANTAR", "MANTIK", "MANZARA",
-        "MARATON", "MARİNA", "MARKA", "MARKET", "MARŞ", "MASAL", "MASAJ", "MASKE", "MASRAF", "MASTİK",
-        "MATEMATİK", "MATKAP", "MATRİS", "MAVİ", "MAYDANOZ", "MAYIN", "MAYIS", "MAYMUN", "MAYO", "MAZOT",
-        "MECAZ", "MECLİS", "MEDENİ", "MEDYA", "MEĞER", "MEKAN", "MEKTUP", "MELODİ", "MEMUR", "MENÜ",
-        "MERAK", "MERCAN", "MERCİMEK", "MERDİVEN", "MERHAMET", "MERHABA", "MERKEZ", "MERMER", "MESAF", "MESAJ",
-        "MESLEK", "MEŞALE", "METEOR", "METİN", "METOT", "METRE", "METROPOL", "MEVSİM", "MEYVE", "MEZAR",
-        "MEZAT", "MISIR", "MİAFİ", "MİCRO", "MİDE", "MİGREN", "MİKROFON", "MİKROP", "MİLAS", "MİLLET",
-        "MİLYAR", "MİLYON", "MİMAR", "MİNDER", "MİNERAL", "MİNİBÜS", "MİNİMUM", "MİNİ", "MİRAS", "MİSAFİR",
-        "MİSKİN", "MİSYON", "MİTOLOJİ", "MİZAH", "MİZAN", "MOBİLYA", "MODA", "MODEL", "MODERN", "MODÜL",
-        "MOLEKÜL", "MONOLOG", "MONSTER", "MONTAJ", "MORAL", "MOR", "MOTİVASYON", "MOTOR", "MOZAYİK", "MUAMM",
-        "MUCİZE", "MUHABİR", "MUHASEBE", "MUHTAR", "MUHTEŞEM", "MUMYA", "MUM", "MUNİS", "MURAT", "MUSALLA",
-        "MUSİBET", "MUSLUK", "MUSTAFA", "MUTFAK", "MUTLULUK", "MUZ", "MÜCEVHER", "MÜCADELE", "MÜDÜR", "MÜHENDİS",
-        "MÜHÜR", "MÜKAFAT", "MÜKEMMEL", "MÜKELLEF", "MÜLAKAT", "MÜNZEVİ", "MÜREBBİYE", "MÜRETTEP", "MÜŞTERİ", "MÜTTEFİK",
-        "MÜZE", "MÜZİK", "MÜZİSYEN", "NABIZ", "NACİ", "NAFAKA", "NAĞME", "NAKİT", "NAKLİYE", "NALBUR",
-        "NAMAZ", "NAMUS", "NANE", "NAR", "NASİHAT", "NASİP", "NATÜR", "NAVLUN", "NAZİK", "NAZIM",
-        "NEDEN", "NEFRET", "NEHR", "NEON", "NERD", "NEREYE", "NEŞE", "NETİCE", "NEVRESİM", "NEY",
-        "NİHAYET", "NİKAH", "NİSAN", "NİSPET", "NİTELİK", "NİYET", "NİZAM", "NOEL", "NOKTA", "NORMAL",
-        "NOTER", "NÖBET", "NUMARA", "NUMUNE", "NUR", "NUTUK", "OBJE", "OBJEKTİF", "OBUR", "OCAK",
-        "ODA", "ODUN", "OFİS", "OĞUL", "OKLAVA", "OKRAMA", "OKSİJEN", "OKUL", "OKYANUS", "OLAY",
-        "OLGUN", "OLİMPİYAT", "OLTA", "OMUZ", "ONAY", "ONUR", "OPERA", "OPERASYON", "OPTİK", "ORAN",
-        "ORDU", "ORGAN", "ORGANİZE", "ORİJİNAL", "ORMAN", "ORTAK", "ORTAM", "ORUÇ", "OTEL", "OTOBÜS",
-        "OTOGAR", "OTOMATİK", "OTOMOBİL", "OTOPARK", "OTORİTE", "OTURMA", "OVAL", "OYALAMA", "OYUNCAK", "OYUNCU",
-        "OZAN", "OZONE", "ÖDÜL", "ÖFKE", "ÖĞLEN", "ÖĞRENCİ", "ÖĞRETMEN", "ÖĞÜN", "ÖĞÜT", "ÖKSÜRÜK",
-        "ÖLÇEK", "ÖLÇÜ", "ÖLÜM", "ÖNEM", "ÖNERİ", "ÖNLEM", "ÖNSÖZ", "ÖNYARGI", "ÖPÜCÜK", "ÖRDEK",
-        "ÖRGÜ", "ÖRNEK", "ÖRTÜ", "ÖYKÜ", "ÖZELLİK", "ÖZEN", "ÖZET", "ÖZGÜR", "ÖZLEM", "ÖZÜR",
-        "PAKET", "PALET", "PALTO", "PAMUK", "PANDA", "PANİK", "PANO", "PANSİYON", "PAPAĞAN", "PAPATYA",
-        "PARAŞÜT", "PARÇA", "PARFÜM", "PARK", "PARLAK", "PARMAKLIK", "PARMAK", "PAROLA", "PASAPORT", "PASPAS",
-        "PASTA", "PATATES", "PATEN", "PATİK", "PATLAYICI", "PATRON", "PAVİLYON", "PAZAR", "PAZARLIK", "PAZARTESİ",
-        "PEDAL", "PEÇETE", "PEHLİVAN", "PELUŞ", "PEMBE", "PENCERE", "PENDİK", "PENGUEN", "PENYE", "PEPİ",
-        "PERDE", "PERFORMANS", "PERİ", "PERŞEMBE", "PERVANE", "PESİMİST", "PETROL", "PEYNİR", "PIHTI", "PİJAM",
-        "PİKAP", "PİKSEL", "PİLAV", "PİLİÇ", "PİLOT", "PİNPON", "PİPET", "PİRAMİT", "PİRİNÇ", "PİS",
-        "PİST", "PİSTON", "PİTON", "PİYANO", "PİYASA", "PİZZA", "PLAJ", "PLAKA", "PLAN", "PLANET",
-        "PLASTİK", "PLATİN", "PLATFORM", "PLATO", "PLAZMA", "POĞAÇA", "POLİÇE", "POLİS", "POLİTİKA", "POMPA",
-        "POPÜLER", "PORSELEN", "PORTAKAL", "PORTRE", "POSTA", "POSTER", "POŞET", "POTANSİYEL", "POTA", "POZİSYON",
-        "PRATİK", "PRENS", "PRENSİP", "PRES", "PRİM", "PRİZ", "PROB", "PROBLE", "PROFESÖR", "PROFİL",
-        "PROGRAM", "PROJE", "PROSPEKTÜS", "PROTOKOL", "PROVOK", "PSİKOLOG", "PSİKOLOJİ", "PUAN", "PUDİNG", "PUL",
-        "PUMA", "PUNCH", "PUSULA", "PUT", "PÜRE", "PÜRÜZ"
-    ];
-
-    function buildLargeTabuDeck() {
-        const cards = BASE_TABU_CARDS.slice();
-        const seen = new Set(cards.map(c => c.word));
-
-        for (let i = 0; i < EXTRA_TABU_WORDS.length; i++) {
-            const rawWord = EXTRA_TABU_WORDS[i].trim().toUpperCase();
-            if (!rawWord || seen.has(rawWord)) continue;
-            seen.add(rawWord);
-
-            const parts = rawWord.split(/\s+/);
-            const banned = [];
-            for (let k = 1; k <= 5; k++) {
-                const candidate = EXTRA_TABU_WORDS[(i + k * 7) % EXTRA_TABU_WORDS.length].trim().toUpperCase();
-                if (candidate !== rawWord && !parts.includes(candidate) && !banned.includes(candidate)) {
-                    banned.push(candidate);
-                }
-                if (banned.length === 5) break;
-            }
-            cards.push({ word: rawWord, forbidden: banned });
-        }
-
-        // En az 600 kart garanti için tamamlayıcı set
-        let idx = 1;
-        while (cards.length < 620) {
-            const w = `KAVRAM #${idx}`;
-            const banned = [`KELİME ${idx}`, "İPUCU", "ANLATIM", "YASAK", "OYUN"];
-            cards.push({ word: w, forbidden: banned });
-            idx++;
-        }
-        return cards;
+    function getShuffledTabuDeck() {
+        return shuffleArray(REAL_TABU_CARDS);
     }
-
-    const FULL_TABU_DECK = buildLargeTabuDeck();
 
     const GAME_META = {
         spyfall: { title: "Spyfall", badge: "TAM EKRAN · AJAN AVI" },
@@ -253,12 +313,14 @@
         }
     }
 
+    // Kalıcı oyuncu kimliği: ekran kilitlenip sayfa yeniden yüklense bile aynı oyuncu olarak odaya geri döner
     function getOrCreatePlayerId() {
-        let id = sessionStorage.getItem("ns_party_pid");
+        let id = localStorage.getItem(PID_STORAGE_KEY) || sessionStorage.getItem(PID_STORAGE_KEY);
         if (!id) {
             id = "p_" + Math.random().toString(36).slice(2, 10);
-            sessionStorage.setItem("ns_party_pid", id);
         }
+        localStorage.setItem(PID_STORAGE_KEY, id);
+        sessionStorage.setItem(PID_STORAGE_KEY, id);
         return id;
     }
 
@@ -584,16 +646,19 @@
                 notify(`Bu kod ${GAME_META[data.game]?.title || "başka bir"} oyunu için açık.`);
                 return;
             }
+
+            // Oyuncu daha önce odadaysa mevcut takımını ve giriş sırasını koru
+            const existingPlayer = data.players?.[playerId];
             const existingCount = Object.keys(data.players || {}).length;
-            const defaultTeam = existingCount % 2 === 0 ? "A" : "B";
+            const defaultTeam = existingPlayer?.team || (existingCount % 2 === 0 ? "A" : "B");
             const now = Date.now();
 
             return ref.child(`players/${playerId}`).set({
                 id: playerId,
                 name: nick,
                 team: defaultTeam,
-                ready: false,
-                joinedAt: now
+                ready: existingPlayer ? Boolean(existingPlayer.ready) : false,
+                joinedAt: existingPlayer?.joinedAt || now
             }).then(() => {
                 ref.update({ updatedAt: now });
                 subscribeToRoom(code);
@@ -729,6 +794,14 @@
         const startBtn = document.getElementById("pgStartGameBtn");
         if (startBtn) {
             startBtn.addEventListener("click", () => {
+                if (isTabu) {
+                    const hasA = players.some(p => p.team !== "B");
+                    const hasB = players.some(p => p.team === "B");
+                    if (!hasA || !hasB) {
+                        notify("Her iki takımda da en az 1 oyuncu olmalı kanka.");
+                        return;
+                    }
+                }
                 const nextRoom = buildInitialGameState(room, players);
                 roomRef.update({
                     status: "playing",
@@ -755,7 +828,6 @@
         let available = SPYFALL_LOCATIONS.filter(loc => !usedSet.has(loc.name));
         let nextUsed = Array.isArray(usedList) ? usedList.slice() : [];
 
-        // Tüm 24 mekân gezildiyse havuzu sıfırla ama son çıkan mekânın üst üste gelmesini engelle
         if (available.length === 0) {
             const lastName = nextUsed[nextUsed.length - 1];
             nextUsed = [];
@@ -828,7 +900,6 @@
             teamsMap[p.id] = p.team === "B" ? "B" : "A";
         });
 
-        // Sıra: önce A'nın 1. oyuncusu, sonra B'nin 1. oyuncusu, sonra A'nın 2. oyuncusu...
         const turnQueue = [];
         const maxLen = Math.max(teamAPlayers.length, teamBPlayers.length);
         for (let i = 0; i < maxLen; i++) {
@@ -843,18 +914,19 @@
             duration,
             totalRounds,
             currentRound: 1,
-            roundEndsAt: Date.now() + duration * 1000,
+            turnStatus: "waiting", // "waiting" (Skorboard & Başlat Bekleniyor) | "active" (Süre Akıyor)
+            roundEndsAt: null,
             scores: { A: 0, B: 0 },
             turnIndex: 0,
             turnQueue,
             cardIndex: 0,
             finished: false,
-            deck: shuffleArray(FULL_TABU_DECK).slice(0, 150)
+            deck: getShuffledTabuDeck()
         };
         return copy;
     }
 
-    // 3A. SPYFALL EKRANI (24 mekân + oynanan mekânların elenerek tekrar gelmemesi)
+    // 3A. SPYFALL EKRANI
     function renderSpyfallPlay(room) {
         const st = room.state || {};
         const myInfo = st.assignments?.[playerId] || { isSpy: false, location: "-", role: "-" };
@@ -920,7 +992,7 @@
         });
     }
 
-    // 3B. VAMPİR KÖYLÜ EKRANI (Mevcut yapı korundu, köklü değişim bir sonraki adımda)
+    // 3B. VAMPİR KÖYLÜ EKRANI
     function evaluateVampirWinner(players, rolesMap, eliminatedMap) {
         const alive = players.filter(p => !eliminatedMap[p.id]);
         const aliveVampires = alive.filter(p => rolesMap[p.id] === "Vampir").length;
@@ -1181,7 +1253,7 @@
         }
     }
 
-    // 3C. TABU — ÇOKLU CİHAZ LOBİ EKRANI
+    // 3C. TABU — ÇOKLU CİHAZ LOBİ EKRANI (SKORBOARD MOLALI + SADECE ANLATICI BUTONLU)
     function renderMultiTabuPlay(room) {
         const st = room.state || {};
         const teamAName = st.teamAName || "A Takımı";
@@ -1189,6 +1261,7 @@
         const totalRounds = Number(st.totalRounds || 4);
         const currentRound = Number(st.currentRound || 1);
 
+        // 1) Maç Tamamen Bittiyse
         if (st.finished || currentRound > totalRounds) {
             stopTimer();
             const scoreA = st.scores?.A || 0;
@@ -1200,7 +1273,7 @@
             hostEl.innerHTML = `
                 <div class="pg-box" style="text-align:center;">
                     <h3 style="font-size:1.6rem;margin-bottom:8px;">${winnerText}</h3>
-                    <p style="font-weight:800;font-size:1.05rem;margin-bottom:14px;">
+                    <p style="font-weight:800;font-size:1.1rem;margin-bottom:14px;">
                         ${escapeHtml(teamAName)}: ${scoreA} puan · ${escapeHtml(teamBName)}: ${scoreB} puan
                     </p>
                     <div class="pg-btn-row">
@@ -1214,16 +1287,81 @@
             return;
         }
 
-        const deck = st.deck || FULL_TABU_DECK;
+        const deck = st.deck || REAL_TABU_CARDS;
         const card = deck[(st.cardIndex || 0) % deck.length];
         const queue = st.turnQueue || [];
         const currentSlot = queue[(st.turnIndex || 0) % Math.max(1, queue.length)] || { playerId: room.hostId, team: "A" };
         const activePlayerId = currentSlot.playerId;
+        const activePlayerName = room.players?.[activePlayerId]?.name || "Oyuncu";
         const activeTeam = currentSlot.team || "A";
+        const activeTeamLabel = activeTeam === "A" ? teamAName : teamBName;
         const isNarrator = activePlayerId === playerId;
         const myTeam = st.teams?.[playerId] || "A";
 
-        // Kural: Anlatan kişi ve RAKİP takım (tabu kontrolü yapanlar) görür; anlatanın KENDİ takım arkadaşları göremez.
+        // 2) Tur Arası / Skorboard & Başlatma Bekleme Ekranı (turnStatus === "waiting")
+        if (st.turnStatus !== "active") {
+            stopTimer();
+            hostEl.innerHTML = `
+                <div class="pg-box" style="text-align:center;">
+                    <span class="pg-loc-pill">TUR ${currentRound} / ${totalRounds} HAZIRLIĞI</span>
+                    <h3 style="font-size:1.45rem;margin:10px 0;">📊 Güncel Skorboard</h3>
+
+                    <div class="pg-grid-2" style="margin-bottom:14px;">
+                        <div class="pg-tabu-word-box" style="margin-bottom:0;background-color:${activeTeam === "A" ? "var(--lime)" : "var(--bg)"};">
+                            <small style="font-weight:800;">${escapeHtml(teamAName)}</small>
+                            <div class="pg-tabu-word">${st.scores?.A || 0}</div>
+                        </div>
+                        <div class="pg-tabu-word-box" style="margin-bottom:0;background-color:${activeTeam === "B" ? "var(--lime)" : "var(--bg)"};">
+                            <small style="font-weight:800;">${escapeHtml(teamBName)}</small>
+                            <div class="pg-tabu-word">${st.scores?.B || 0}</div>
+                        </div>
+                    </div>
+
+                    <div class="pg-role-card" style="margin-bottom:14px;">
+                        <p style="font-weight:800;font-size:1.05rem;">
+                            🎙️ Sıradaki Anlatıcı: <span style="text-decoration:underline;">${escapeHtml(activePlayerName)}</span> (${escapeHtml(activeTeamLabel)})
+                        </p>
+                        <p style="font-size:0.86rem;margin-top:4px;opacity:0.85;">
+                            ${isNarrator
+                                ? "Hazır olduğunda aşağıdaki butona bas; süren hemen başlayacak!"
+                                : `${escapeHtml(activePlayerName)} anlatmaya başla butonuna bastığında tur başlayacak.`}
+                        </p>
+                    </div>
+
+                    <div class="pg-btn-row">
+                        ${isNarrator ? `
+                            <button type="button" class="btn-primary" id="pgStartTurnBtn">
+                                🚀 Anlatmaya Başla (${st.duration || 60} sn)
+                            </button>
+                        ` : `
+                            <button type="button" class="btn-secondary" disabled>
+                                ⏳ ${escapeHtml(activePlayerName)} bekleniyor...
+                            </button>
+                        `}
+                        <button type="button" class="btn-ghost" id="pgBackLobbyBtn">Lobiye Dön</button>
+                    </div>
+                </div>
+            `;
+
+            const startTurnBtn = document.getElementById("pgStartTurnBtn");
+            if (startTurnBtn) {
+                startTurnBtn.addEventListener("click", () => {
+                    const dur = Number(st.duration || 60);
+                    roomRef.child("state").update({
+                        turnStatus: "active",
+                        roundEndsAt: Date.now() + dur * 1000
+                    });
+                });
+            }
+
+            document.getElementById("pgBackLobbyBtn").addEventListener("click", () => {
+                roomRef.update({ status: "lobby", state: null });
+            });
+            return;
+        }
+
+        // 3) Aktif Anlatım Ekranı (turnStatus === "active")
+        // Kural: Anlatan ve rakip takım kelimeyi görür; anlatanın kendi takım arkadaşları göremez.
         const canSeeWord = isNarrator || myTeam !== activeTeam;
         const initialSec = Math.max(0, Math.ceil(((st.roundEndsAt || Date.now()) - Date.now()) / 1000));
 
@@ -1237,7 +1375,7 @@
 
             <div class="pg-box">
                 <p style="font-weight:800;margin-bottom:10px;text-align:center;">
-                    Anlatan: ${escapeHtml(room.players?.[activePlayerId]?.name || "-")} (${activeTeam === "A" ? escapeHtml(teamAName) : escapeHtml(teamBName)})
+                    🎙️ Anlatan: ${escapeHtml(activePlayerName)} (${escapeHtml(activeTeamLabel)})
                 </p>
 
                 ${canSeeWord ? `
@@ -1250,15 +1388,23 @@
                     </div>
                 ` : `
                     <div class="pg-tabu-word-box" style="background-color:var(--bg);">
-                        <p style="font-weight:800;">Kendi takımın anlatıyor! Kelime ekrandan gizlendi (rakip takım tabu kontrolünde).</p>
+                        <p style="font-weight:800;">Kendi takımın anlatıyor! Kelime ekrandan gizlendi.</p>
                     </div>
                 `}
 
                 <div class="pg-btn-row">
-                    <button type="button" class="btn-primary" id="pgTabuCorrectBtn">✅ Doğru (+1)</button>
-                    <button type="button" class="btn-secondary" id="pgTabuTabooBtn">🚫 Tabu (-1)</button>
-                    <button type="button" class="btn-outline" id="pgTabuPassBtn">Pas Geç ⏭</button>
+                    <button type="button" class="btn-primary" id="pgTabuCorrectBtn" ${isNarrator ? "" : "disabled"}>✅ Doğru (+1)</button>
+                    <button type="button" class="btn-secondary" id="pgTabuTabooBtn" ${isNarrator ? "" : "disabled"}>🚫 Tabu (-1)</button>
+                    <button type="button" class="btn-outline" id="pgTabuPassBtn" ${isNarrator ? "" : "disabled"}>Pas Geç ⏭</button>
                 </div>
+
+                ${!isNarrator ? `
+                    <p style="text-align:center;font-size:0.82rem;font-weight:700;opacity:0.78;margin-top:8px;">
+                        ${myTeam !== activeTeam
+                            ? "👀 Rakip takımsın: Yasaklı kelimeleri kontrol et! (Butonlar sadece anlatıcıda aktiftir)"
+                            : "🗣️ Takım arkadaşının anlatımını tahmin et! (Butonlar sadece anlatıcıda aktiftir)"}
+                    </p>
+                ` : ""}
             </div>
 
             <div class="pg-btn-row">
@@ -1266,18 +1412,16 @@
             </div>
         `;
 
-        const advanceToNextRoundTurn = () => {
+        // Süre bittiğinde otomatik olarak bir sonraki turun skorboard bekleme ekranına geçer
+        const finishCurrentTurnToScoreboard = () => {
             const nextRound = currentRound + 1;
-            if (nextRound > totalRounds) {
-                roomRef.child("state").update({ finished: true });
-                return;
-            }
-            const nextDur = Number(st.duration || 60);
             roomRef.child("state").update({
                 currentRound: nextRound,
                 turnIndex: (st.turnIndex || 0) + 1,
                 cardIndex: (st.cardIndex || 0) + 1,
-                roundEndsAt: Date.now() + nextDur * 1000
+                turnStatus: "waiting",
+                roundEndsAt: null,
+                finished: nextRound > totalRounds
             });
         };
 
@@ -1291,27 +1435,30 @@
                 }
             },
             () => {
-                notify("Tur süresi doldu!");
-                if (room.hostId === playerId) {
-                    advanceToNextRoundTurn();
+                notify("⏰ Süre doldu! Skorboard açılıyor...");
+                if (isNarrator || room.hostId === playerId) {
+                    finishCurrentTurnToScoreboard();
                 }
             }
         );
 
-        const applyCardAction = delta => {
-            const nextScores = {
-                A: (st.scores?.A || 0) + (activeTeam === "A" ? delta : 0),
-                B: (st.scores?.B || 0) + (activeTeam === "B" ? delta : 0)
+        if (isNarrator) {
+            const applyCardAction = delta => {
+                const nextScores = {
+                    A: (st.scores?.A || 0) + (activeTeam === "A" ? delta : 0),
+                    B: (st.scores?.B || 0) + (activeTeam === "B" ? delta : 0)
+                };
+                roomRef.child("state").update({
+                    scores: nextScores,
+                    cardIndex: (st.cardIndex || 0) + 1
+                });
             };
-            roomRef.child("state").update({
-                scores: nextScores,
-                cardIndex: (st.cardIndex || 0) + 1
-            });
-        };
 
-        document.getElementById("pgTabuCorrectBtn").addEventListener("click", () => applyCardAction(1));
-        document.getElementById("pgTabuTabooBtn").addEventListener("click", () => applyCardAction(-1));
-        document.getElementById("pgTabuPassBtn").addEventListener("click", () => applyCardAction(0));
+            document.getElementById("pgTabuCorrectBtn").addEventListener("click", () => applyCardAction(1));
+            document.getElementById("pgTabuTabooBtn").addEventListener("click", () => applyCardAction(-1));
+            document.getElementById("pgTabuPassBtn").addEventListener("click", () => applyCardAction(0));
+        }
+
         document.getElementById("pgBackLobbyBtn").addEventListener("click", () => {
             stopTimer();
             roomRef.update({ status: "lobby", state: null });
@@ -1332,7 +1479,7 @@
             cardIndex: 0,
             roundFinished: false,
             matchFinished: false,
-            deck: shuffleArray(FULL_TABU_DECK)
+            deck: getShuffledTabuDeck()
         };
         beginLocalRound();
     }
@@ -1478,6 +1625,13 @@
             });
         }
     }
+
+    // Ekran kilidi açıldığında veya sekmeye geri dönüldüğünde güncel oda durumunu ve kalan süreyi tazele
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && currentRoomData && !modalEl.classList.contains("hidden")) {
+            renderRoomRouter();
+        }
+    });
 
     document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll("[data-party-game]").forEach(card => {
