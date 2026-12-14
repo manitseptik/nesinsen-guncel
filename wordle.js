@@ -285,7 +285,6 @@
         "ZİHİNLİK", "ZİNCİRLİ", "ZİRVEDEKİ", "ZORUNLUL"
     ];
 
-    // Küfür ve hakaret içeren nickleri engellemek için normalize edilmiş kelime listesi
     const BLOCKED_NICK_WORDS = [
         "amk", "aq", "mk", "oç", "oc", "orospu", "piç", "pic", "sik", "siker", "sikiş", "sikis",
         "siktir", "yarrak", "yarak", "taşak", "tasak", "daşak", "dasak", "got", "göt", "götveren",
@@ -361,6 +360,21 @@
         return { compact, collapsed };
     }
 
+    function nickDedupeKey(rawNick) {
+        return normalizeForProfanityCheck(rawNick).compact || String(rawNick || "").trim().toLocaleLowerCase("tr-TR");
+    }
+
+    function isBetterScore(candidate, existing) {
+        if (!existing) return true;
+        if (candidate.attempts !== existing.attempts) {
+            return candidate.attempts < existing.attempts;
+        }
+        if (candidate.seconds !== existing.seconds) {
+            return candidate.seconds < existing.seconds;
+        }
+        return (candidate.createdAt || 0) < (existing.createdAt || 0);
+    }
+
     function validateNickname(rawNick) {
         const cleaned = String(rawNick || "").trim().replace(/\s+/g, " ");
         if (!cleaned) {
@@ -422,6 +436,7 @@
             this.dailyElapsedSeconds = 0;
             this.dailyLockedToday = false;
             this.dailyScoreSaved = false;
+            this.isSavingNick = false;
 
             this.db = null;
             this.subscribedDateKey = null;
@@ -598,10 +613,26 @@
             }
         }
 
-        sortLeaderboard(entries) {
-            return (entries || [])
-                .filter((item) => item && Boolean(item.won))
-                .slice()
+        dedupeAndSortLeaderboard(entries) {
+            const byNick = new Map();
+            (entries || []).forEach((item) => {
+                if (!item || !item.nickname || !Boolean(item.won)) return;
+                const key = nickDedupeKey(item.nickname);
+                if (!key) return;
+                const normalizedItem = {
+                    id: item.id || null,
+                    nickname: String(item.nickname),
+                    won: true,
+                    attempts: Number(item.attempts || 6),
+                    seconds: Number(item.seconds || 1),
+                    createdAt: Number(item.createdAt || 0)
+                };
+                if (isBetterScore(normalizedItem, byNick.get(key))) {
+                    byNick.set(key, normalizedItem);
+                }
+            });
+
+            return Array.from(byNick.values())
                 .sort((a, b) => {
                     if (a.attempts !== b.attempts) return a.attempts - b.attempts;
                     if (a.seconds !== b.seconds) return a.seconds - b.seconds;
@@ -622,17 +653,12 @@
             }
             if (!this.top3ListEl) return;
 
-            const mergedMap = new Map();
-            this.loadLocalLeaderboardEntries(todayKey).forEach((item, i) => {
-                const key = item.id || `loc_${i}_${item.nickname}_${item.createdAt || 0}`;
-                mergedMap.set(key, item);
-            });
-            this.remoteEntries.forEach((item, i) => {
-                const key = item.id || `rem_${i}_${item.nickname}_${item.createdAt || 0}`;
-                mergedMap.set(key, item);
-            });
+            // Firebase bağlıysa sunucu verisi esas alınır; çevrimdışı/bağlantısızsa yerel kayıt fallback olur
+            const sourceEntries = this.db
+                ? this.remoteEntries
+                : this.loadLocalLeaderboardEntries(todayKey);
 
-            const top3 = this.sortLeaderboard(Array.from(mergedMap.values()));
+            const top3 = this.dedupeAndSortLeaderboard(sourceEntries);
 
             if (top3.length === 0) {
                 this.top3ListEl.innerHTML = `<li class="wordle-lb-empty">Bugün henüz kelimeyi bulup listeye giren yok. İlk 3'e adını yazdır!</li>`;
@@ -659,7 +685,6 @@
 
         updateNickBoxVisibility() {
             if (!this.nickBox) return;
-            // Sadece kelimeyi bulan oyuncular listeye girebilir
             const shouldShow =
                 this.mode === "daily" &&
                 this.gameOver &&
@@ -674,6 +699,8 @@
         }
 
         handleSaveNickname() {
+            if (this.isSavingNick) return;
+
             const todayKey = this.getTodayKey();
             if (this.mode !== "daily" || !this.gameOver || !this.won) {
                 if (this.nickFeedback) {
@@ -701,11 +728,15 @@
                 return;
             }
 
+            this.isSavingNick = true;
+            if (this.saveNickBtn) this.saveNickBtn.disabled = true;
+
             const attemptsUsed = this.evaluationsHistory.length || this.maxAttempts;
             const secondsUsed = Math.max(1, Number(this.dailyElapsedSeconds || 1));
 
             const entry = {
                 nickname: check.value,
+                nickKey: nickDedupeKey(check.value),
                 won: true,
                 attempts: attemptsUsed,
                 seconds: secondsUsed,
@@ -714,9 +745,18 @@
 
             const localEntries = this.loadLocalLeaderboardEntries(todayKey);
             localEntries.push(entry);
-            this.saveLocalLeaderboardEntries(this.sortLeaderboard(localEntries), todayKey);
+            this.saveLocalLeaderboardEntries(this.dedupeAndSortLeaderboard(localEntries), todayKey);
 
             const finalizeSuccess = () => {
+                this.dailyScoreSaved = true;
+                this.isSavingNick = false;
+                if (this.saveNickBtn) this.saveNickBtn.disabled = false;
+                this.markDailyDoneToday(todayKey, {
+                    won: true,
+                    attempts: attemptsUsed,
+                    seconds: secondsUsed,
+                    savedNick: check.value
+                });
                 if (this.nickInput) this.nickInput.value = "";
                 this.updateNickBoxVisibility();
                 this.renderLeaderboard();
@@ -730,35 +770,45 @@
             }
 
             if (this.db) {
-                this.db.ref(`wordleDailyLeaderboard/${todayKey}`).push(entry)
-                    .then(() => {
-                        this.dailyScoreSaved = true;
-                        this.markDailyDoneToday(todayKey, {
-                            won: true,
-                            attempts: attemptsUsed,
-                            seconds: secondsUsed,
-                            savedNick: check.value
-                        });
-                        finalizeSuccess();
+                const dayRef = this.db.ref(`wordleDailyLeaderboard/${todayKey}`);
+                dayRef.once("value")
+                    .then((snap) => {
+                        const existingWithSameNick = [];
+                        if (snap && snap.exists()) {
+                            snap.forEach((child) => {
+                                const val = child.val() || {};
+                                if (nickDedupeKey(val.nickname) === entry.nickKey) {
+                                    existingWithSameNick.push({
+                                        key: child.key,
+                                        val
+                                    });
+                                }
+                            });
+                        }
+
+                        if (existingWithSameNick.length > 0) {
+                            const bestExisting = existingWithSameNick
+                                .map((x) => x.val)
+                                .reduce((best, cur) => (isBetterScore(cur, best) ? cur : best), null);
+
+                            if (!isBetterScore(entry, bestExisting)) {
+                                return Promise.resolve();
+                            }
+
+                            const updates = {};
+                            existingWithSameNick.forEach((x) => {
+                                updates[x.key] = null;
+                            });
+                            const newKey = dayRef.push().key;
+                            updates[newKey] = entry;
+                            return dayRef.update(updates);
+                        }
+
+                        return dayRef.push(entry);
                     })
-                    .catch(() => {
-                        this.dailyScoreSaved = true;
-                        this.markDailyDoneToday(todayKey, {
-                            won: true,
-                            attempts: attemptsUsed,
-                            seconds: secondsUsed,
-                            savedNick: check.value
-                        });
-                        finalizeSuccess();
-                    });
+                    .then(finalizeSuccess)
+                    .catch(finalizeSuccess);
             } else {
-                this.dailyScoreSaved = true;
-                this.markDailyDoneToday(todayKey, {
-                    won: true,
-                    attempts: attemptsUsed,
-                    seconds: secondsUsed,
-                    savedNick: check.value
-                });
                 finalizeSuccess();
             }
         }
@@ -806,7 +856,6 @@
             this.subscribeToTodayLeaderboard();
             this.renderLeaderboard();
 
-            // Günlük mod aynı cihazdan bugün zaten tamamlandıysa yeniden başlatmaya izin verme
             if (mode === "daily" && this.isDailyDoneToday(todayKey)) {
                 this.mode = "daily";
                 this.wordLength = 5;
