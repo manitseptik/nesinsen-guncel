@@ -11,17 +11,193 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Rubik:ital,wght@0,400;0,500;0,700;1,400&subset=latin-ext&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
+        /* Wordle modal taşma önleyici ve kompakt düzen */
+        #wordleModal .wordle-modal-box {
+            max-height: 92dvh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 18px;
+        }
+
         /* Kelime oyunu: 5/6/7 harf seçici sadece Sınırsız Mod'da görünür */
         #wordleLenSelector {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             justify-content: center;
             flex-basis: 100%;
             width: 100%;
-            margin-top: 8px;
+            margin-top: 6px;
         }
-        #wordleLenSelector button { flex: 1; }
-        #wordleLenSelector.hidden { display: none !important; }
+        #wordleLenSelector button {
+            flex: 1;
+            font-weight: 700;
+            border-radius: 10px;
+            padding: 6px 8px;
+            cursor: pointer;
+            font-size: 0.82rem;
+        }
+        #wordleLenSelector button.active {
+            background: #1b1b1b;
+            color: #ffffff;
+            border-color: #1b1b1b;
+        }
+        #wordleLenSelector.hidden {
+            display: none !important;
+        }
+
+        /* Wordle Liderlik Tablosu & Nickname Alanı (Site Temasına Uyumlu) */
+        .wordle-nick-box {
+            margin: 10px 0;
+            padding: 10px 12px;
+            border: 2px solid #1b1b1b;
+            border-radius: 12px;
+            background: #fff8e7;
+            box-shadow: 3px 3px 0 #1b1b1b;
+        }
+        .wordle-nick-box.hidden {
+            display: none !important;
+        }
+        .wordle-nick-label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #1b1b1b;
+        }
+        .wordle-nick-row {
+            display: flex;
+            gap: 8px;
+        }
+        .wordle-nick-input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 10px;
+            border: 2px solid #1b1b1b;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #1b1b1b;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .wordle-nick-btn {
+            padding: 8px 12px;
+            border: 2px solid #1b1b1b;
+            border-radius: 10px;
+            background: #ff5d8f;
+            color: #1b1b1b;
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #1b1b1b;
+            white-space: nowrap;
+        }
+        .wordle-nick-btn:hover {
+            transform: translate(-1px, -1px);
+        }
+        .wordle-nick-feedback {
+            margin-top: 5px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            min-height: 1em;
+        }
+        .wordle-nick-feedback.error {
+            color: #c62828;
+        }
+        .wordle-nick-feedback.success {
+            color: #1b5e20;
+        }
+
+        .wordle-leaderboard-box {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border: 2px solid #1b1b1b;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 3px 3px 0 #1b1b1b;
+        }
+        .wordle-lb-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .wordle-lb-head h3 {
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #1b1b1b;
+        }
+        .wordle-lb-badge {
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            border: 1.5px solid #1b1b1b;
+            background: #ffd166;
+            color: #1b1b1b;
+        }
+        .wordle-lb-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .wordle-lb-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 9px;
+            border: 1.5px solid #1b1b1b;
+            border-radius: 9px;
+            background: #f8f8f8;
+            font-size: 0.82rem;
+        }
+        .wordle-lb-item.rank-1 {
+            background: #fff3b0;
+        }
+        .wordle-lb-item.rank-2 {
+            background: #f1f5f9;
+        }
+        .wordle-lb-item.rank-3 {
+            background: #ffedd5;
+        }
+        .wordle-lb-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .wordle-lb-rank {
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .wordle-lb-nick {
+            font-weight: 700;
+            color: #1b1b1b;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .wordle-lb-score {
+            font-weight: 800;
+            font-size: 0.76rem;
+            color: #1b1b1b;
+            flex-shrink: 0;
+        }
+        .wordle-lb-empty {
+            text-align: center;
+            padding: 8px;
+            font-size: 0.8rem;
+            color: #555555;
+            border: 1.5px dashed #cccccc;
+            border-radius: 9px;
+        }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 </head>
@@ -50,7 +226,6 @@
                     <span class="logo-badge">NS</span>
                     <span class="logo-text">nesinsen<span class="logo-dot">.com.tr</span></span>
                 </a>
-                <!-- <a href="kanguru-testi.html" target="_blank" class="btn-kanguru">Kanguru Testi</a> -->
                 <span class="creator-credit">Created by Muembo &amp; Manitseptik</span>
             </div>
 
@@ -100,7 +275,8 @@
                 <ul class="trending-list" id="trendingList"></ul>
             </aside>
         </section>
-<!-- ARKADAŞLARLA ÇOK OYUNCULU PARTİ OYUNLARI VİTRİNİ -->
+
+        <!-- ARKADAŞLARLA ÇOK OYUNCULU PARTİ OYUNLARI VİTRİNİ -->
         <section class="party-showcase" id="partyShowcase" aria-label="Arkadaşlarla Çok Oyunculu Oyunlar">
             <div class="party-showcase-head">
                 <div>
@@ -386,7 +562,7 @@
         </div>
     </div>
 
-    <!-- 5 HARFLİ KELİME OYUNU PENCERESİ -->
+    <!-- KELİME OYUNU PENCERESİ -->
     <div id="wordleModal" class="wordle-modal hidden" role="dialog" aria-modal="true" aria-labelledby="wordleModalTitle">
         <div class="wordle-modal-box">
             <div class="wordle-modal-top">
@@ -400,7 +576,6 @@
             <div class="wordle-mode-switch">
                 <button type="button" id="btnWordleDaily" class="w-mode-btn active">Günün Kelimesi</button>
                 <button type="button" id="btnWordleUnlimited" class="w-mode-btn">Sınırsız Mod</button>
-                <!-- 5/6/7 harf seçici: sadece Sınırsız Mod'a basınca açılır -->
                 <div class="wordle-len-selector hidden" id="wordleLenSelector">
                     <button type="button" class="btn-outline" data-wlen="5">5 Harfli</button>
                     <button type="button" class="btn-outline" data-wlen="6">6 Harfli</button>
@@ -412,12 +587,40 @@
 
             <div id="wordleBoard" class="wordle-board"></div>
 
+            <!-- Günlük test bitince nickname girişi (en fazla 15 karakter, küfür yasak) -->
+            <div id="wordleNickBox" class="wordle-nick-box hidden">
+                <label for="wordleNickInput" class="wordle-nick-label">
+                    Günün İlk 3'üne gir! Nickname yaz (en fazla 15 karakter):
+                </label>
+                <div class="wordle-nick-row">
+                    <input
+                        type="text"
+                        id="wordleNickInput"
+                        class="wordle-nick-input"
+                        maxlength="15"
+                        placeholder="Nickname (max 15)"
+                        autocomplete="off"
+                    />
+                    <button type="button" id="wordleSaveNickBtn" class="wordle-nick-btn">Kaydet</button>
+                </div>
+                <div id="wordleNickFeedback" class="wordle-nick-feedback" aria-live="polite"></div>
+            </div>
+
             <div id="wordleShareBar" class="wordle-share-bar hidden">
                 <button type="button" id="btnWordleShare" class="btn-primary">Sonucu Kopyala 📋</button>
                 <button type="button" id="btnWordleNext" class="btn-secondary">Yeni Kelime →</button>
             </div>
 
             <div id="wordleKeyboard" class="wordle-keyboard"></div>
+
+            <!-- Günlük Liderlik Tablosu (İlk 3) -->
+            <div id="wordleLeaderboardBox" class="wordle-leaderboard-box">
+                <div class="wordle-lb-head">
+                    <h3>🏆 Günün İlk 3'ü</h3>
+                    <span class="wordle-lb-badge" id="wordleLbDateBadge">GÜNLÜK</span>
+                </div>
+                <ol id="wordleTop3List" class="wordle-lb-list"></ol>
+            </div>
         </div>
     </div>
 
@@ -447,7 +650,6 @@
             </div>
 
             <div class="hl-arena" id="hlArena">
-                <!-- Üst Kart (Bilinen Değer) -->
                 <div class="hl-card hl-card-known">
                     <div class="hl-card-meta">
                         <span class="hl-cat-tag" id="hlLeftCat">Kategori</span>
@@ -464,7 +666,6 @@
                     <span class="hl-vs-badge" id="hlVsBadge">VS</span>
                 </div>
 
-                <!-- Alt Kart (Tahmin Edilecek Değer) -->
                 <div class="hl-card hl-card-challenger" id="hlRightCard">
                     <div class="hl-card-meta">
                         <span class="hl-cat-tag" id="hlRightCat">Kategori</span>
@@ -531,7 +732,6 @@
                 <div class="em-hint-box hidden" id="emHintBox"></div>
                 <div class="em-feedback-box hidden" id="emFeedbackBox"></div>
 
-                <!-- Yazarak Tahmin Alanı -->
                 <form class="em-input-form" id="emInputForm" autocomplete="off">
                     <input
                         type="text"
@@ -542,10 +742,8 @@
                     <button type="submit" class="em-submit-btn" id="emSubmitBtn">Tahmin Et</button>
                 </form>
 
-                <!-- 4 Şıklı Joker Alanı -->
                 <div class="em-options-grid hidden" id="emOptionsGrid"></div>
 
-                <!-- Yardımcı Butonlar -->
                 <div class="em-helper-bar" id="emHelperBar">
                     <button type="button" class="em-helper-btn" id="btnEmHint">💡 İpucu Aç</button>
                     <button type="button" class="em-helper-btn" id="btnEmChoices">🔠 4 Şık Göster</button>
@@ -559,7 +757,8 @@
             </div>
         </div>
     </div>
-<!-- PARTİ OYUNLARI (SPYFALL / VAMPİR KÖYLÜ / TABU) -->
+
+    <!-- PARTİ OYUNLARI (SPYFALL / VAMPİR KÖYLÜ / TABU) -->
     <div id="partyModal" class="party-modal hidden" role="dialog" aria-modal="true" aria-labelledby="partyModalTitle">
         <div class="party-modal-box">
             <div class="party-modal-top">
@@ -631,75 +830,8 @@
     <script src="emojigame.js"></script>
     <script src="auctiongame.js"></script>
 
-    <!-- Kelime oyunu: 5/6/7 seçici sadece Sınırsız Mod'da görünsün + küçük işlevsiz etiketleri temizle -->
-    <script>
-        (function () {
-            const modal = document.getElementById("wordleModal");
-            const selector = document.getElementById("wordleLenSelector");
-            const btnDaily = document.getElementById("btnWordleDaily");
-            const btnUnlimited = document.getElementById("btnWordleUnlimited");
-            const openBtn = document.getElementById("openWordleBtn");
-            if (!modal || !selector || !btnDaily || !btnUnlimited) return;
-
-            const LEN_TEXT = /^[567]\s*Harfli$/i;
-
-            function showSelector(show) {
-                selector.classList.toggle("hidden", !show);
-            }
-
-            // Seçicinin dışında kalan küçük "5 Harfli / 6 Harfli / 7 Harfli" etiketlerini sil
-            function removeTinyLabels() {
-                const nodes = modal.querySelectorAll("*");
-                nodes.forEach(function (el) {
-                    if (selector.contains(el)) return;
-                    if (el.children.length > 0) return;
-                    if (!LEN_TEXT.test((el.textContent || "").trim())) return;
-                    const parent = el.parentElement;
-                    if (parent && parent !== modal && parent.id !== "wordleModal" &&
-                        !parent.classList.contains("wordle-modal-box") &&
-                        !parent.classList.contains("wordle-mode-switch") &&
-                        Array.from(parent.children).every(function (c) {
-                            return LEN_TEXT.test((c.textContent || "").trim());
-                        })) {
-                        parent.remove();
-                    } else {
-                        el.remove();
-                    }
-                });
-            }
-
-            function syncFromState() {
-                showSelector(btnUnlimited.classList.contains("active"));
-            }
-
-            btnUnlimited.addEventListener("click", function () {
-                showSelector(true);
-                setTimeout(removeTinyLabels, 0);
-            });
-            btnDaily.addEventListener("click", function () {
-                showSelector(false);
-                setTimeout(removeTinyLabels, 0);
-            });
-            if (openBtn) {
-                openBtn.addEventListener("click", function () {
-                    setTimeout(function () {
-                        syncFromState();
-                        removeTinyLabels();
-                    }, 0);
-                });
-            }
-
-            if (typeof MutationObserver !== "undefined") {
-                new MutationObserver(removeTinyLabels).observe(modal, { childList: true, subtree: true });
-            }
-
-            syncFromState();
-            removeTinyLabels();
-        })();
-    </script>
-
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
-      <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
-      <script src="party-games.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
+    <script src="party-games.js" defer></script>
 </body>
 </html>
