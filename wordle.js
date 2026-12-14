@@ -1,4 +1,14 @@
 (function () {
+    const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBrISxMsy9Ba9XUTZFegYqY2agG5xrGtnc",
+        authDomain: "nesinsen-party.firebaseapp.com",
+        databaseURL: "https://nesinsen-party-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "nesinsen-party",
+        storageBucket: "nesinsen-party.firebasestorage.app",
+        messagingSenderId: "516086422042",
+        appId: "1:516086422042:web:018559934da6ffe3404fa3"
+    };
+
     const RAW_WORDS_5 = [
         // A
         "ABİDE", "ABONE", "ACABA", "ACELE", "ACEMİ", "ACILI", "AÇLIK", "ADALE", "ADRES", "AFYON",
@@ -275,6 +285,18 @@
         "ZİHİNLİK", "ZİNCİRLİ", "ZİRVEDEKİ", "ZORUNLUL"
     ];
 
+    // Küfür ve hakaret içeren nickleri engellemek için normalize edilmiş kelime listesi
+    const BLOCKED_NICK_WORDS = [
+        "amk", "aq", "mk", "oç", "oc", "orospu", "piç", "pic", "sik", "siker", "sikiş", "sikis",
+        "siktir", "yarrak", "yarak", "taşak", "tasak", "daşak", "dasak", "got", "göt", "götveren",
+        "gotveren", "ibne", "puşt", "pust", "pezevenk", "kahpe", "kaltak", "sürtük", "surtuk",
+        "fahişe", "fahise", "şerefsiz", "serefsiz", "haysiyetsiz", "namussuz", "dalyarak", "dangalak",
+        "salak", "aptal", "gerizekalı", "gerizekali", "mal", "ezik", "sığır", "sigir", "öküz", "okuz",
+        "kancık", "kancik", "meme", "amcık", "amcik", "sikim", "sikeyim", "sokarım", "sokarim",
+        "koyim", "koyayım", "koyayim", "ananı", "anani", "bacını", "bacini", "avradını", "avradini",
+        "fuck", "shit", "bitch", "asshole", "bastard", "dick", "pussy", "whore", "slut"
+    ];
+
     function buildWordPool(rawList, expectedLength) {
         return Array.from(
             new Set(
@@ -291,7 +313,6 @@
         7: buildWordPool(RAW_WORDS_7, 7)
     };
 
-    // Geriye dönük uyumluluk için 5 harfli ana havuz
     const WORDS = WORD_POOLS[5];
 
     const KEYBOARD_ROWS = [
@@ -299,6 +320,75 @@
         ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
         ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "SİL"]
     ];
+
+    function escapeHtml(str) {
+        return String(str || "").replace(/[&<>"']/g, (m) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[m]));
+    }
+
+    function normalizeForProfanityCheck(raw) {
+        const map = {
+            "0": "o",
+            "1": "i",
+            "!": "i",
+            "3": "e",
+            "4": "a",
+            "@": "a",
+            "5": "s",
+            "$": "s",
+            "7": "t",
+            "8": "b",
+            "ç": "c",
+            "ğ": "g",
+            "ı": "i",
+            "i̇": "i",
+            "ö": "o",
+            "ş": "s",
+            "ü": "u"
+        };
+        const lower = String(raw || "").toLocaleLowerCase("tr-TR");
+        let replaced = "";
+        for (const ch of lower) {
+            replaced += Object.prototype.hasOwnProperty.call(map, ch) ? map[ch] : ch;
+        }
+        const compact = replaced.replace(/[^a-z]/g, "");
+        const collapsed = compact.replace(/(.)\1+/g, "$1");
+        return { compact, collapsed };
+    }
+
+    function validateNickname(rawNick) {
+        const cleaned = String(rawNick || "").trim().replace(/\s+/g, " ");
+        if (!cleaned) {
+            return { valid: false, message: "Lütfen bir nickname gir." };
+        }
+        if (cleaned.length < 2) {
+            return { valid: false, message: "Nickname en az 2 karakter olmalı." };
+        }
+        if (cleaned.length > 15) {
+            return { valid: false, message: "Nickname en fazla 15 karakter olabilir." };
+        }
+        if (!/^[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_.\- ]+$/.test(cleaned)) {
+            return { valid: false, message: "Nickname yalnızca harf, rakam, _ . - ve boşluk içerebilir." };
+        }
+
+        const { compact, collapsed } = normalizeForProfanityCheck(cleaned);
+        const isBlocked = BLOCKED_NICK_WORDS.some((bad) => {
+            const normBad = normalizeForProfanityCheck(bad).collapsed;
+            if (!normBad) return false;
+            return compact.includes(normBad) || collapsed.includes(normBad);
+        });
+
+        if (isBlocked) {
+            return { valid: false, message: "Bu nickname uygunsuz ifade içeriyor, başka bir nick seç." };
+        }
+
+        return { valid: true, value: cleaned };
+    }
 
     class NesinsenWordle {
         constructor() {
@@ -314,17 +404,87 @@
             this.btnShare = document.getElementById("btnWordleShare");
             this.btnNext = document.getElementById("btnWordleNext");
 
+            this.nickBox = document.getElementById("wordleNickBox");
+            this.nickInput = document.getElementById("wordleNickInput");
+            this.saveNickBtn = document.getElementById("wordleSaveNickBtn");
+            this.nickFeedback = document.getElementById("wordleNickFeedback");
+            this.top3ListEl = document.getElementById("wordleTop3List");
+            this.lbDateBadge = document.getElementById("wordleLbDateBadge");
+
             if (!this.modal || !this.openBtn) return;
 
             this.maxAttempts = 6;
             this.wordLength = 5;
-            this.unlimitedLength = 5; // 5, 6 veya 7
+            this.unlimitedLength = 5;
             this.mode = "daily";
             this.evaluationsHistory = [];
+            this.dailyStartTime = null;
+            this.dailyElapsedSeconds = 0;
+            this.dailyLockedToday = false;
+            this.dailyScoreSaved = false;
+
+            this.db = null;
+            this.subscribedDateKey = null;
+            this.leaderboardRef = null;
+            this.leaderboardListener = null;
+            this.remoteEntries = [];
 
             this.ensureLengthSelector();
+            this.initFirebaseLeaderboard();
             this.bindEvents();
+            this.renderLeaderboard();
             this.initGame("daily", 5);
+        }
+
+        initFirebaseLeaderboard() {
+            try {
+                if (typeof firebase === "undefined") return;
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                this.db = firebase.database();
+                this.subscribeToTodayLeaderboard();
+            } catch (_) {
+                this.db = null;
+            }
+        }
+
+        subscribeToTodayLeaderboard() {
+            const todayKey = this.getTodayKey();
+            if (!this.db) {
+                this.renderLeaderboard();
+                return;
+            }
+            if (this.subscribedDateKey === todayKey && this.leaderboardRef) return;
+
+            if (this.leaderboardRef && this.leaderboardListener) {
+                this.leaderboardRef.off("value", this.leaderboardListener);
+            }
+
+            this.subscribedDateKey = todayKey;
+            this.leaderboardRef = this.db.ref(`wordleDailyLeaderboard/${todayKey}`);
+            this.leaderboardListener = (snap) => {
+                const list = [];
+                if (snap && snap.exists()) {
+                    snap.forEach((child) => {
+                        const val = child.val();
+                        if (val && val.nickname && Boolean(val.won)) {
+                            list.push({
+                                id: child.key,
+                                nickname: String(val.nickname),
+                                won: true,
+                                attempts: Number(val.attempts || 6),
+                                seconds: Number(val.seconds || 1),
+                                createdAt: Number(val.createdAt || 0)
+                            });
+                        }
+                    });
+                }
+                this.remoteEntries = list;
+                this.renderLeaderboard();
+            };
+
+            this.leaderboardRef.on("value", this.leaderboardListener);
         }
 
         ensureLengthSelector() {
@@ -354,10 +514,253 @@
         }
 
         getTodayKey() {
+            try {
+                const now = new Date();
+                const parts = new Intl.DateTimeFormat("en-CA", {
+                    timeZone: "Europe/Istanbul",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit"
+                }).formatToParts(now);
+                const y = parts.find((p) => p.type === "year")?.value;
+                const m = parts.find((p) => p.type === "month")?.value;
+                const d = parts.find((p) => p.type === "day")?.value;
+                if (y && m && d) return `${y}-${m}-${d}`;
+            } catch (_) {
+                // fallback aşağıda
+            }
             if (typeof getIstanbulDateKey === "function") {
                 return getIstanbulDateKey(0);
             }
             return new Date().toISOString().slice(0, 10);
+        }
+
+        getDailyDoneKey(dateKey = this.getTodayKey()) {
+            return `ns_wordle_daily_done_${dateKey}`;
+        }
+
+        getLeaderboardStorageKey(dateKey = this.getTodayKey()) {
+            return `ns_wordle_leaderboard_${dateKey}`;
+        }
+
+        isDailyDoneToday(dateKey = this.getTodayKey()) {
+            try {
+                return Boolean(localStorage.getItem(this.getDailyDoneKey(dateKey)));
+            } catch (_) {
+                return false;
+            }
+        }
+
+        markDailyDoneToday(dateKey = this.getTodayKey(), meta = {}) {
+            try {
+                localStorage.setItem(
+                    this.getDailyDoneKey(dateKey),
+                    JSON.stringify({
+                        date: dateKey,
+                        completedAt: Date.now(),
+                        won: Boolean(meta.won),
+                        attempts: Number(meta.attempts || this.maxAttempts),
+                        seconds: Number(meta.seconds || 0),
+                        savedNick: meta.savedNick || null
+                    })
+                );
+            } catch (_) {
+                // storage dolu/kapalıysa sessiz geç
+            }
+        }
+
+        getDailyDoneMeta(dateKey = this.getTodayKey()) {
+            try {
+                const raw = localStorage.getItem(this.getDailyDoneKey(dateKey));
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        loadLocalLeaderboardEntries(dateKey = this.getTodayKey()) {
+            try {
+                const raw = localStorage.getItem(this.getLeaderboardStorageKey(dateKey));
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed.filter((x) => x && Boolean(x.won)) : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        saveLocalLeaderboardEntries(entries, dateKey = this.getTodayKey()) {
+            try {
+                const onlyWinners = (entries || []).filter((x) => x && Boolean(x.won));
+                localStorage.setItem(this.getLeaderboardStorageKey(dateKey), JSON.stringify(onlyWinners));
+            } catch (_) {
+                // storage hata verirse sessiz geç
+            }
+        }
+
+        sortLeaderboard(entries) {
+            return (entries || [])
+                .filter((item) => item && Boolean(item.won))
+                .slice()
+                .sort((a, b) => {
+                    if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+                    if (a.seconds !== b.seconds) return a.seconds - b.seconds;
+                    return (a.createdAt || 0) - (b.createdAt || 0);
+                })
+                .slice(0, 3);
+        }
+
+        renderLeaderboard() {
+            const todayKey = this.getTodayKey();
+            if (this.subscribedDateKey && this.subscribedDateKey !== todayKey) {
+                this.remoteEntries = [];
+                this.subscribeToTodayLeaderboard();
+            }
+
+            if (this.lbDateBadge) {
+                this.lbDateBadge.textContent = todayKey;
+            }
+            if (!this.top3ListEl) return;
+
+            const mergedMap = new Map();
+            this.loadLocalLeaderboardEntries(todayKey).forEach((item, i) => {
+                const key = item.id || `loc_${i}_${item.nickname}_${item.createdAt || 0}`;
+                mergedMap.set(key, item);
+            });
+            this.remoteEntries.forEach((item, i) => {
+                const key = item.id || `rem_${i}_${item.nickname}_${item.createdAt || 0}`;
+                mergedMap.set(key, item);
+            });
+
+            const top3 = this.sortLeaderboard(Array.from(mergedMap.values()));
+
+            if (top3.length === 0) {
+                this.top3ListEl.innerHTML = `<li class="wordle-lb-empty">Bugün henüz kelimeyi bulup listeye giren yok. İlk 3'e adını yazdır!</li>`;
+                return;
+            }
+
+            const medals = ["🥇", "🥈", "🥉"];
+            this.top3ListEl.innerHTML = top3
+                .map((item, idx) => {
+                    const rankClass = `rank-${idx + 1}`;
+                    const scoreText = `${item.attempts}/6 · ${item.seconds}sn`;
+                    return `
+                        <li class="wordle-lb-item ${rankClass}">
+                            <div class="wordle-lb-left">
+                                <span class="wordle-lb-rank">${medals[idx] || `#${idx + 1}`}</span>
+                                <span class="wordle-lb-nick">${escapeHtml(item.nickname)}</span>
+                            </div>
+                            <span class="wordle-lb-score">${scoreText}</span>
+                        </li>
+                    `;
+                })
+                .join("");
+        }
+
+        updateNickBoxVisibility() {
+            if (!this.nickBox) return;
+            // Sadece kelimeyi bulan oyuncular listeye girebilir
+            const shouldShow =
+                this.mode === "daily" &&
+                this.gameOver &&
+                Boolean(this.won) &&
+                !this.dailyScoreSaved;
+
+            this.nickBox.classList.toggle("hidden", !shouldShow);
+            if (shouldShow && this.nickFeedback) {
+                this.nickFeedback.textContent = "";
+                this.nickFeedback.className = "wordle-nick-feedback";
+            }
+        }
+
+        handleSaveNickname() {
+            const todayKey = this.getTodayKey();
+            if (this.mode !== "daily" || !this.gameOver || !this.won) {
+                if (this.nickFeedback) {
+                    this.nickFeedback.textContent = "Yalnızca kelimeyi bulan oyuncular listeye eklenebilir.";
+                    this.nickFeedback.className = "wordle-nick-feedback error";
+                }
+                return;
+            }
+
+            if (this.dailyScoreSaved) {
+                if (this.nickFeedback) {
+                    this.nickFeedback.textContent = "Bugünkü skorun zaten listeye eklendi.";
+                    this.nickFeedback.className = "wordle-nick-feedback success";
+                }
+                return;
+            }
+
+            const check = validateNickname(this.nickInput ? this.nickInput.value : "");
+            if (!check.valid) {
+                if (this.nickFeedback) {
+                    this.nickFeedback.textContent = check.message;
+                    this.nickFeedback.className = "wordle-nick-feedback error";
+                }
+                if (this.nickInput) this.nickInput.focus();
+                return;
+            }
+
+            const attemptsUsed = this.evaluationsHistory.length || this.maxAttempts;
+            const secondsUsed = Math.max(1, Number(this.dailyElapsedSeconds || 1));
+
+            const entry = {
+                nickname: check.value,
+                won: true,
+                attempts: attemptsUsed,
+                seconds: secondsUsed,
+                createdAt: Date.now()
+            };
+
+            const localEntries = this.loadLocalLeaderboardEntries(todayKey);
+            localEntries.push(entry);
+            this.saveLocalLeaderboardEntries(this.sortLeaderboard(localEntries), todayKey);
+
+            const finalizeSuccess = () => {
+                if (this.nickInput) this.nickInput.value = "";
+                this.updateNickBoxVisibility();
+                this.renderLeaderboard();
+                if (typeof showToast === "function") {
+                    showToast("Nickname günlük listeye eklendi!");
+                }
+            };
+
+            if (!this.db) {
+                this.initFirebaseLeaderboard();
+            }
+
+            if (this.db) {
+                this.db.ref(`wordleDailyLeaderboard/${todayKey}`).push(entry)
+                    .then(() => {
+                        this.dailyScoreSaved = true;
+                        this.markDailyDoneToday(todayKey, {
+                            won: true,
+                            attempts: attemptsUsed,
+                            seconds: secondsUsed,
+                            savedNick: check.value
+                        });
+                        finalizeSuccess();
+                    })
+                    .catch(() => {
+                        this.dailyScoreSaved = true;
+                        this.markDailyDoneToday(todayKey, {
+                            won: true,
+                            attempts: attemptsUsed,
+                            seconds: secondsUsed,
+                            savedNick: check.value
+                        });
+                        finalizeSuccess();
+                    });
+            } else {
+                this.dailyScoreSaved = true;
+                this.markDailyDoneToday(todayKey, {
+                    won: true,
+                    attempts: attemptsUsed,
+                    seconds: secondsUsed,
+                    savedNick: check.value
+                });
+                finalizeSuccess();
+            }
         }
 
         getDailyWord() {
@@ -399,15 +802,50 @@
         }
 
         initGame(mode, requestedLength = null) {
+            const todayKey = this.getTodayKey();
+            this.subscribeToTodayLeaderboard();
+            this.renderLeaderboard();
+
+            // Günlük mod aynı cihazdan bugün zaten tamamlandıysa yeniden başlatmaya izin verme
+            if (mode === "daily" && this.isDailyDoneToday(todayKey)) {
+                this.mode = "daily";
+                this.wordLength = 5;
+                this.dailyLockedToday = true;
+                this.gameOver = true;
+                const doneMeta = this.getDailyDoneMeta(todayKey) || {};
+                this.won = Boolean(doneMeta.won);
+                this.dailyScoreSaved = Boolean(doneMeta.savedNick);
+                this.dailyElapsedSeconds = Number(doneMeta.seconds || 0);
+                this.evaluationsHistory = [];
+                this.targetWord = this.getDailyWord();
+
+                this.btnDaily.classList.toggle("active", true);
+                this.btnUnlimited.classList.toggle("active", false);
+                this.updateLengthButtons();
+                this.renderBoard();
+                this.renderKeyboard();
+                this.loadDailyState();
+                this.shareBar.classList.remove("hidden");
+                if (this.btnNext) this.btnNext.classList.add("hidden");
+                this.setStatus("Bugünün kelimesini bu cihazdan 1 kez oynadın. Yarın yeni kelime veya Sınırsız Mod!");
+                this.updateNickBoxVisibility();
+                return;
+            }
+
             this.mode = mode;
             if (mode === "daily") {
                 this.wordLength = 5;
+                this.dailyLockedToday = false;
+                this.dailyScoreSaved = false;
+                this.dailyStartTime = Date.now();
+                this.dailyElapsedSeconds = 0;
             } else {
                 const nextLen = [5, 6, 7].includes(Number(requestedLength))
                     ? Number(requestedLength)
                     : this.unlimitedLength;
                 this.wordLength = nextLen;
                 this.unlimitedLength = nextLen;
+                this.dailyLockedToday = false;
             }
 
             this.currentRow = 0;
@@ -423,9 +861,14 @@
             this.btnUnlimited.classList.toggle("active", mode === "unlimited");
             this.updateLengthButtons();
             this.shareBar.classList.add("hidden");
+            if (this.btnNext) {
+                this.btnNext.classList.toggle("hidden", mode === "daily");
+            }
+            this.updateNickBoxVisibility();
+
             this.setStatus(
                 mode === "daily"
-                    ? "Günün 5 harfli kelimesini bul!"
+                    ? "Günün 5 harfli kelimesini bul! (Günde 1 hak)"
                     : `Sınırsız mod (${this.wordLength} harf): Yeni kelime hazır!`
             );
 
@@ -441,8 +884,8 @@
             this.boardEl.innerHTML = "";
             this.boardEl.dataset.wordLength = String(this.wordLength);
 
-            const tileSize = this.wordLength === 7 ? "38px" : (this.wordLength === 6 ? "44px" : "50px");
-            const fontSize = this.wordLength === 7 ? "1.05rem" : (this.wordLength === 6 ? "1.2rem" : "1.35rem");
+            const tileSize = this.wordLength === 7 ? "34px" : (this.wordLength === 6 ? "38px" : "42px");
+            const fontSize = this.wordLength === 7 ? "0.95rem" : (this.wordLength === 6 ? "1.08rem" : "1.2rem");
 
             for (let r = 0; r < this.maxAttempts; r++) {
                 const rowEl = document.createElement("div");
@@ -450,7 +893,7 @@
                 rowEl.style.display = "grid";
                 rowEl.style.gridTemplateColumns = `repeat(${this.wordLength}, ${tileSize})`;
                 rowEl.style.justifyContent = "center";
-                rowEl.style.gap = this.wordLength === 7 ? "4px" : "6px";
+                rowEl.style.gap = this.wordLength === 7 ? "4px" : "5px";
 
                 for (let c = 0; c < this.wordLength; c++) {
                     const tile = document.createElement("div");
@@ -485,6 +928,9 @@
 
         bindEvents() {
             this.openBtn.addEventListener("click", () => {
+                this.initFirebaseLeaderboard();
+                this.subscribeToTodayLeaderboard();
+                this.renderLeaderboard();
                 this.modal.classList.remove("hidden");
             });
 
@@ -501,15 +947,24 @@
             this.btnDaily.addEventListener("click", () => this.initGame("daily", 5));
             this.btnUnlimited.addEventListener("click", () => this.initGame("unlimited", this.unlimitedLength));
             this.btnNext.addEventListener("click", () => {
-                if (this.mode === "daily") {
-                    this.initGame("daily", 5);
-                } else {
+                if (this.mode === "unlimited") {
                     this.initGame("unlimited", this.unlimitedLength);
                 }
             });
             this.btnShare.addEventListener("click", () => this.copyShareResult());
 
-            // Mobil tarayıcılarda peş peşe hızlı dokunmalarda çift-dokunuş yakınlaştırmayı engelle
+            if (this.saveNickBtn) {
+                this.saveNickBtn.addEventListener("click", () => this.handleSaveNickname());
+            }
+            if (this.nickInput) {
+                this.nickInput.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        this.handleSaveNickname();
+                    }
+                });
+            }
+
             let lastTouchEndTime = 0;
             document.addEventListener(
                 "touchend",
@@ -526,6 +981,7 @@
 
             document.addEventListener("keydown", (e) => {
                 if (this.modal.classList.contains("hidden")) return;
+                if (document.activeElement === this.nickInput) return;
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
 
                 if (e.key === "Escape") {
@@ -547,6 +1003,7 @@
 
         handleInput(key) {
             if (this.gameOver) return;
+            if (this.mode === "daily" && this.dailyLockedToday) return;
 
             if (key === "SİL") {
                 if (this.currentCol > 0) {
@@ -618,6 +1075,9 @@
                 this.updateKeyState(guessWord[idx], status);
             });
 
+            const finishedNow =
+                guessWord === this.targetWord || this.currentRow === this.maxAttempts - 1;
+
             if (guessWord === this.targetWord) {
                 this.gameOver = true;
                 this.won = true;
@@ -634,7 +1094,23 @@
             }
 
             if (this.mode === "daily" && !isRestoring) {
+                if (finishedNow) {
+                    const elapsed = this.dailyStartTime
+                        ? Math.max(1, Math.round((Date.now() - this.dailyStartTime) / 1000))
+                        : 1;
+                    this.dailyElapsedSeconds = elapsed;
+                    this.dailyLockedToday = true;
+                    this.markDailyDoneToday(this.getTodayKey(), {
+                        won: this.won,
+                        attempts: this.evaluationsHistory.length,
+                        seconds: elapsed,
+                        savedNick: null
+                    });
+                    this.updateNickBoxVisibility();
+                }
                 this.saveDailyState();
+            } else if (this.mode === "daily" && isRestoring && this.gameOver) {
+                this.updateNickBoxVisibility();
             }
         }
 
@@ -694,7 +1170,10 @@
             try {
                 const parsed = JSON.parse(raw);
                 if (parsed.date !== todayKey || !Array.isArray(parsed.rows)) return;
+                this.currentRow = 0;
+                this.currentCol = 0;
                 parsed.rows.forEach((rowArr) => {
+                    if (!Array.isArray(rowArr) || rowArr.length !== this.wordLength) return;
                     this.guesses[this.currentRow] = rowArr;
                     this.currentCol = this.wordLength;
                     this.submitGuess(true);
