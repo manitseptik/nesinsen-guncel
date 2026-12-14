@@ -10,6 +10,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Rubik:ital,wght@0,400;0,500;0,700;1,400&subset=latin-ext&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* Kelime oyunu: 5/6/7 harf seçici sadece Sınırsız Mod'da görünür */
+        #wordleLenSelector {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-basis: 100%;
+            width: 100%;
+            margin-top: 8px;
+        }
+        #wordleLenSelector button { flex: 1; }
+        #wordleLenSelector.hidden { display: none !important; }
+    </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 </head>
 <body>
@@ -386,12 +399,13 @@
 
             <div class="wordle-mode-switch">
                 <button type="button" id="btnWordleDaily" class="w-mode-btn active">Günün Kelimesi</button>
-                <div class="wordle-len-selector" style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
-    <button type="button" class="btn-outline" data-wlen="5">5 Harfli</button>
-    <button type="button" class="btn-outline" data-wlen="6">6 Harfli</button>
-    <button type="button" class="btn-outline" data-wlen="7">7 Harfli</button>
-</div>
                 <button type="button" id="btnWordleUnlimited" class="w-mode-btn">Sınırsız Mod</button>
+                <!-- 5/6/7 harf seçici: sadece Sınırsız Mod'a basınca açılır -->
+                <div class="wordle-len-selector hidden" id="wordleLenSelector">
+                    <button type="button" class="btn-outline" data-wlen="5">5 Harfli</button>
+                    <button type="button" class="btn-outline" data-wlen="6">6 Harfli</button>
+                    <button type="button" class="btn-outline" data-wlen="7">7 Harfli</button>
+                </div>
             </div>
 
             <div id="wordleStatusMsg" class="wordle-status-msg">5 harfli kelimeyi 6 denemede bul!</div>
@@ -616,6 +630,74 @@
     <script src="higherlower.js"></script>
     <script src="emojigame.js"></script>
     <script src="auctiongame.js"></script>
+
+    <!-- Kelime oyunu: 5/6/7 seçici sadece Sınırsız Mod'da görünsün + küçük işlevsiz etiketleri temizle -->
+    <script>
+        (function () {
+            const modal = document.getElementById("wordleModal");
+            const selector = document.getElementById("wordleLenSelector");
+            const btnDaily = document.getElementById("btnWordleDaily");
+            const btnUnlimited = document.getElementById("btnWordleUnlimited");
+            const openBtn = document.getElementById("openWordleBtn");
+            if (!modal || !selector || !btnDaily || !btnUnlimited) return;
+
+            const LEN_TEXT = /^[567]\s*Harfli$/i;
+
+            function showSelector(show) {
+                selector.classList.toggle("hidden", !show);
+            }
+
+            // Seçicinin dışında kalan küçük "5 Harfli / 6 Harfli / 7 Harfli" etiketlerini sil
+            function removeTinyLabels() {
+                const nodes = modal.querySelectorAll("*");
+                nodes.forEach(function (el) {
+                    if (selector.contains(el)) return;
+                    if (el.children.length > 0) return;
+                    if (!LEN_TEXT.test((el.textContent || "").trim())) return;
+                    const parent = el.parentElement;
+                    if (parent && parent !== modal && parent.id !== "wordleModal" &&
+                        !parent.classList.contains("wordle-modal-box") &&
+                        !parent.classList.contains("wordle-mode-switch") &&
+                        Array.from(parent.children).every(function (c) {
+                            return LEN_TEXT.test((c.textContent || "").trim());
+                        })) {
+                        parent.remove();
+                    } else {
+                        el.remove();
+                    }
+                });
+            }
+
+            function syncFromState() {
+                showSelector(btnUnlimited.classList.contains("active"));
+            }
+
+            btnUnlimited.addEventListener("click", function () {
+                showSelector(true);
+                setTimeout(removeTinyLabels, 0);
+            });
+            btnDaily.addEventListener("click", function () {
+                showSelector(false);
+                setTimeout(removeTinyLabels, 0);
+            });
+            if (openBtn) {
+                openBtn.addEventListener("click", function () {
+                    setTimeout(function () {
+                        syncFromState();
+                        removeTinyLabels();
+                    }, 0);
+                });
+            }
+
+            if (typeof MutationObserver !== "undefined") {
+                new MutationObserver(removeTinyLabels).observe(modal, { childList: true, subtree: true });
+            }
+
+            syncFromState();
+            removeTinyLabels();
+        })();
+    </script>
+
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
       <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
       <script src="party-games.js" defer></script>
