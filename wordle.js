@@ -328,30 +328,19 @@
         }
 
         ensureLengthSelector() {
-            if (!this.boardEl || !this.boardEl.parentElement) return;
-            if (document.getElementById("wordleLenSelector")) return;
-
-            const selector = document.createElement("div");
-            selector.id = "wordleLenSelector";
-            selector.className = "wordle-len-selector hidden";
-            selector.innerHTML = [5, 6, 7]
-                .map(
-                    (len) =>
-                        `<button type="button" class="wordle-len-btn ${len === this.unlimitedLength ? "active" : ""}" data-wlen="${len}">${len} Harfli</button>`
-                )
-                .join("");
-
-            this.boardEl.parentElement.insertBefore(selector, this.boardEl);
+            const selector = document.getElementById("wordleLenSelector");
+            if (!selector) return;
 
             selector.querySelectorAll("[data-wlen]").forEach((btn) => {
                 btn.addEventListener("click", () => {
                     const chosenLen = Number(btn.dataset.wlen);
                     if (![5, 6, 7].includes(chosenLen)) return;
                     this.unlimitedLength = chosenLen;
-                    this.updateLengthButtons();
                     this.initGame("unlimited", chosenLen);
                 });
             });
+
+            this.updateLengthButtons();
         }
 
         updateLengthButtons() {
