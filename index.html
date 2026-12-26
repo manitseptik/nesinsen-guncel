@@ -254,11 +254,12 @@
         <section class="hero-editorial">
             <div class="hero-main-card" style="background-color: var(--purple);">
                 <div class="hero-tags">
-                    <span class="tag tag-hot">Özel Teşekkür</span>
-                    <span class="tag tag-cat">Günün İkilisi</span>
+                    <span class="tag tag-hot">Günün Oyunu</span>
+                    <span class="tag tag-cat" id="dailyGameTag">Bugün: Wordle</span>
                 </div>
-                <h1 class="hero-title"><span class="highlight">İyi ki varsınız Zehra &amp; Duru!</span></h1>
-                <p class="hero-desc">Birbirinizle Şifre Düellosu oynadığınızı gördük ve çok mutlu olduk. Sitemizin ilk gerçek ziyaretçileri olarak bize büyük moral verdiniz. Bol bol eğlenin, kazanana alkış, kaybedene bir sonraki el şans!</p>
+                <h1 class="hero-title"><span class="highlight" id="dailyGameTitle">Kelime Oyunu (Wordle)</span></h1>
+                <p class="hero-desc" id="dailyGameDesc">5 harfli gizli kelimeyi 6 denemede bul, harf ipuçlarıyla zihnini test et!</p>
+                <button type="button" class="btn-primary" id="dailyGameBtn">Hemen Oyna →</button>
             </div>
 
             <aside class="trending-box">
@@ -813,6 +814,53 @@
                     observer.observe(resultView, { attributes: true, attributeFilter: ["class"] });
                 }
             });
+        })();
+    </script>
+
+    <script>
+        (function () {
+            const games = [
+                {
+                    tag: "Bugün: Wordle",
+                    title: "Kelime Oyunu (Wordle)",
+                    desc: "5 harfli gizli kelimeyi 6 denemede bul, harf ipuçlarıyla zihnini test et!",
+                    action: function () {
+                        const btn = document.getElementById("openWordleBtn");
+                        if (btn) btn.click();
+                    }
+                },
+                {
+                    tag: "Bugün: Emoji Bulmaca",
+                    title: "Emoji Bulmaca",
+                    desc: "Emojilerden yola çıkarak dizi, film ve şarkıları tahmin et!",
+                    action: function () {
+                        const btn = document.getElementById("openEmojiBtn");
+                        if (btn) btn.click();
+                    }
+                },
+                {
+                    tag: "Bugün: Oyunlar",
+                    title: "Oyunlar",
+                    desc: "Arkadaşlarınla oda kurup canlı kapış veya tek başına mini oyunları keşfet!",
+                    action: function () {
+                        const section = document.getElementById("partyShowcase");
+                        if (section) section.scrollIntoView({ behavior: "smooth" });
+                    }
+                }
+            ];
+
+            const dayIndex = Math.floor(Date.now() / 86400000) % games.length;
+            const todayGame = games[dayIndex];
+
+            const tagEl = document.getElementById("dailyGameTag");
+            const titleEl = document.getElementById("dailyGameTitle");
+            const descEl = document.getElementById("dailyGameDesc");
+            const btnEl = document.getElementById("dailyGameBtn");
+
+            if (tagEl) tagEl.textContent = todayGame.tag;
+            if (titleEl) titleEl.textContent = todayGame.title;
+            if (descEl) descEl.textContent = todayGame.desc;
+            if (btnEl) btnEl.addEventListener("click", todayGame.action);
         })();
     </script>
 
