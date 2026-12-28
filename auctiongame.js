@@ -494,6 +494,72 @@
                 { id: "zg21", emoji: "🏇", name: "Şampiyon Yarış Atları Çiftliği", cat: "Prestij", val: 29, desc: "Kraliyet kupalarında koşan safkanlar." },
                 { id: "zg18", emoji: "👔", name: "İtalyan Terzilerden Özel Gardırop", cat: "Stil", val: 25, desc: "Sadece senin ölçülerine göre dikilen eşsiz parçalar." }
             ]
+        },
+        {
+            id: "ideal_erkek",
+            label: "💘 İdeal Erkek Sevgili Yapma",
+            desc: "20$ bütçeyle hayalindeki ideal erkek sevgiliyi oluştur! En dengeli 5 özelliği kapan kazanır.",
+            coreCats: ["Karakter", "İletişim", "Sadakat", "Mizah", "Vizyon"],
+            cards: [
+                { id: "ie1", emoji: "🛡️", name: "Sarsılmaz Güven & Sadakat", cat: "Sadakat", val: 98, desc: "Gözü senden başkasını görmeyen, sözünün eri duruş." },
+                { id: "ie2", emoji: "🧠", name: "Yüksek Duygusal Zekâ", cat: "İletişim", val: 95, desc: "Seni konuşmadan anlayan, empati kurabilen olgunluk." },
+                { id: "ie3", emoji: "💬", name: "Açık & Dürüst İletişim", cat: "İletişim", val: 92, desc: "Tribe girmeyen, sorunları sakince konuşarak çözen yapı." },
+                { id: "ie4", emoji: "❤️", name: "Koşulsuz Sevgi & İlgi", cat: "Karakter", val: 90, desc: "Yoğun gününde bile seni hissettiren sıcak ilgi." },
+                { id: "ie5", emoji: "🚀", name: "Kariyer & Hayat Vizyonu", cat: "Vizyon", val: 87, desc: "Hedefleri olan, kendi ayakları üzerinde duran gelecek planı." },
+                { id: "ie6", emoji: "😂", name: "Zeki & Yerinde Mizah", cat: "Mizah", val: 85, desc: "En gergin anı bile tek espriyle yumuşatan neşe." },
+                { id: "ie7", emoji: "🍳", name: "Mutfakta Harikalar Yaratan Şeflik", cat: "Yaşam", val: 82, desc: "Sürpriz akşam yemekleri ve pazar kahvaltıları." },
+                { id: "ie8", emoji: "🏋️", name: "Fit & Bakımlı Fizik", cat: "Görünüm", val: 79, desc: "Spor yapan, sağlığına ve giyimine özen gösteren tarz." },
+                { id: "ie9", emoji: "🧘", name: "Kriz Anında Soğukkanlılık", cat: "Karakter", val: 77, desc: "Panik yapmadan çözüm üreten sakin güç." },
+                { id: "ie10", emoji: "🎁", name: "İnce Düşünceli Sürprizler", cat: "Romantizm", val: 74, desc: "Özel günleri unutmayan, küçük detaylarla mutlu eden." },
+                { id: "ie11", emoji: "🤝", name: "Arkadaş Çevrene Saygı", cat: "Sosyal", val: 71, desc: "Sevdiklerinle iyi anlaşan, sınırları bilen uyum." },
+                { id: "ie12", emoji: "💰", name: "Cömert & Hesaplı Denge", cat: "Vizyon", val: 69, desc: "Ne cimri ne savurgan, geleceği düşünen finansal akıl." },
+                { id: "ie13", emoji: "🚗", name: "Güvenli & Keyifli Yol Arkadaşlığı", cat: "Yaşam", val: 66, desc: "Uzun yolda bile sıkılmadan sohbet edilen eşlik." },
+                { id: "ie14", emoji: "🎵", name: "Harika Müzik & Film Zevki", cat: "Kültür", val: 63, desc: "Ortak playlistler ve bitmeyen gece sohbetleri." },
+                { id: "ie15", emoji: "🐶", name: "Hayvan & Doğa Sevgisi", cat: "Karakter", val: 60, desc: "Sokak hayvanlarına bile şefkatle yaklaşan kalp." },
+                { id: "ie16", emoji: "👔", name: "Her Ortama Yakışan Stil", cat: "Görünüm", val: 57, desc: "Abartısız ama her zaman şık ve temiz giyim." },
+                { id: "ie17", emoji: "🛠️", name: "Evdeki Her İşi Çözen Pratiklik", cat: "Yaşam", val: 54, desc: "Ampulden mobilyaya her tamiratı halleden el becerisi." },
+                { id: "ie18", emoji: "✈️", name: "Macera & Seyahat Ruhu", cat: "Sosyal", val: 51, desc: "Hafta sonu spontane rota çizebilen enerji." },
+                { id: "ie19", emoji: "📖", name: "Genel Kültür & Merak", cat: "Kültür", val: 48, desc: "Her konuda iki kelam edebilen donanım." },
+                { id: "ie20", emoji: "🕰️", name: "Dakiklik & Sözünde Durma", cat: "Karakter", val: 45, desc: "Seni asla bekletmeyen, zamanına saygı duyan." },
+                { id: "ie21", emoji: "💐", name: "Sebepsiz Çiçek & Notlar", cat: "Romantizm", val: 42, desc: "Sıradan bir salı gününü güzelleştiren jest." },
+                { id: "ie22", emoji: "🎮", name: "Kendi Alanına Saygı", cat: "İletişim", val: 39, desc: "Bireysel zamanlara ve hobilere alan tanıyan denge." },
+                { id: "ie23", emoji: "📸", name: "Güzel Fotoğraf Çekme Yeteneği", cat: "Sosyal", val: 35, desc: "Tek seferde harika kare yakalayan sabır." },
+                { id: "ie24", emoji: "☕", name: "Sabah Kahvesi Ritüeli", cat: "Yaşam", val: 31, desc: "Güne birlikte keyifle başlamayı sağlayan alışkanlık." },
+                { id: "ie25", emoji: "🕺", name: "Düğün & Konserde Dans Enerjisi", cat: "Mizah", val: 27, desc: "Utanmadan eğlenebilen özgüvenli neşe." }
+            ]
+        },
+        {
+            id: "ideal_kiz",
+            label: "💖 İdeal Kız Sevgili Yapma",
+            desc: "20$ bütçeyle hayalindeki ideal kız sevgiliyi oluştur! En uyumlu 5 özelliği kapan kazanır.",
+            coreCats: ["Karakter", "İletişim", "Sadakat", "Mizah", "Vizyon"],
+            cards: [
+                { id: "ik1", emoji: "💎", name: "Sonsuz Güven & Sadakat", cat: "Sadakat", val: 98, desc: "Her koşulda yanında duran, güven veren bağlılık." },
+                { id: "ik2", emoji: "🌸", name: "Yüksek Empati & Şefkat", cat: "İletişim", val: 95, desc: "Ruh halini tek bakışta anlayan sıcak kalp." },
+                { id: "ik3", emoji: "🗣️", name: "Net & Samimi İletişim", cat: "İletişim", val: 92, desc: "İma yerine ne istediğini açıkça söyleyen netlik." },
+                { id: "ik4", emoji: "✨", name: "Pozitif Enerji & Neşe", cat: "Karakter", val: 90, desc: "Girdiği ortama ışık saçan, modunu yükselten aura." },
+                { id: "ik5", emoji: "🎯", name: "Kendi Ayakları Üstünde Vizyon", cat: "Vizyon", val: 87, desc: "Hedefleri ve tutkuları olan bağımsız duruş." },
+                { id: "ik6", emoji: "😄", name: "Tatlı & Zeki Espriler", cat: "Mizah", val: 85, desc: "Birlikte kahkahalara boğulduğun doğal mizah." },
+                { id: "ik7", emoji: "🤗", name: "Zor Günde Destekleyici Omuz", cat: "Karakter", val: 82, desc: "En kötü gününde bile seni toparlayan güç." },
+                { id: "ik8", emoji: "👗", name: "Zarif & Kendine Özgün Stil", cat: "Görünüm", val: 79, desc: "Her ortamda göz kamaştıran doğal şıklık." },
+                { id: "ik9", emoji: "🍰", name: "Birlikte Mutfak & Tatlı Keyfi", cat: "Yaşam", val: 76, desc: "Beraber yemek yapıp gülüşülen sıcak akşamlar." },
+                { id: "ik10", emoji: "💌", name: "Anlamlı Küçük Jestler", cat: "Romantizm", val: 73, desc: "El yazısı notlar ve düşünülmüş minik hediyeler." },
+                { id: "ik11", emoji: "👯", name: "Arkadaşlarınla Harika Uyum", cat: "Sosyal", val: 70, desc: "Sosyal çevrenle kolayca kaynaşan sıcakkanlılık." },
+                { id: "ik12", emoji: "⚖️", name: "Kıskançlıkta Sağlıklı Denge", cat: "Sadakat", val: 68, desc: "Sahiplenici ama asla boğmayan olgun sevgi." },
+                { id: "ik13", emoji: "🌍", name: "Keşfetme & Seyahat Tutkusu", cat: "Sosyal", val: 65, desc: "Yeni yerler ve yeni tatlar denemeye açık ruh." },
+                { id: "ik14", emoji: "🎬", name: "Ortak Dizi & Film Maratonu", cat: "Kültür", val: 62, desc: "Battaniye altında bitmeyen yorumlu film geceleri." },
+                { id: "ik15", emoji: "🐾", name: "Merhamet & Hayvan Sevgisi", cat: "Karakter", val: 59, desc: "Canlılara karşı ince ve koruyucu yaklaşım." },
+                { id: "ik16", emoji: "🧘‍♀️", name: "Olaylara Sakin & Mantıklı Bakış", cat: "Karakter", val: 56, desc: "Küçük şeyleri büyütmeyen huzurlu yaklaşım." },
+                { id: "ik17", emoji: "📚", name: "Kültürlü & Sohbeti Saran Zekâ", cat: "Kültür", val: 53, desc: "Saatlerce sıkılmadan konuşulabilen derinlik." },
+                { id: "ik18", emoji: "🎮", name: "Oyun & Rekabet Ruhu", cat: "Mizah", val: 50, desc: "Tavla, okey ya da konsolda tatlı rekabet." },
+                { id: "ik19", emoji: "💸", name: "Ortak Gelecek & Bütçe Bilinci", cat: "Vizyon", val: 47, desc: "Birlikte plan yapabilen ayakları yere basan akıl." },
+                { id: "ik20", emoji: "🌺", name: "Bakımlı & Doğal Güzellik", cat: "Görünüm", val: 44, desc: "Kendine özen gösteren taze ve doğal görünüm." },
+                { id: "ik21", emoji: "🚗", name: "Yolculukta DJ & Eşlikçi", cat: "Yaşam", val: 41, desc: "Yolda şarkılara eşlik eden en iyi yardımcı pilot." },
+                { id: "ik22", emoji: "🕒", name: "Özel Alana & Zamana Saygı", cat: "İletişim", val: 38, desc: "Hobilerine ve yalnız kalma ihtiyacına anlayış." },
+                { id: "ik23", emoji: "📷", name: "Anıları Ölümsüzleştirme", cat: "Romantizm", val: 35, desc: "Birlikte geçirilen güzel anları albüm yapan özen." },
+                { id: "ik24", emoji: "🍵", name: "Akşam Çayı & Sohbet Ritüeli", cat: "Yaşam", val: 31, desc: "Günün yorgunluğunu atan huzurlu paylaşım." },
+                { id: "ik25", emoji: "🎶", name: "Konserde & Dans Pistinde Enerji", cat: "Mizah", val: 27, desc: "Anın tadını çıkaran özgür ve neşeli ruh." }
+            ]
         }
     ];
 

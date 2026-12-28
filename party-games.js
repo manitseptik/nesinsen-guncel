@@ -261,11 +261,89 @@
         { word: "TANIK", forbidden: ["MAHKEME", "ŞAHİT", "GÖRMEK", "İFADE", "HAKİM"] },
         { word: "KELEPÇE", forbidden: ["POLİS", "SUÇLU", "EL", "DEMİR", "TUTUKLAMAK"] },
         { word: "DEDEKTİF", forbidden: ["İPUCU", "GİZEM", "ARAŞTIRMAK", "SUÇ", "BÜYÜTEÇ"] },
-        { word: "CASUS", forbidden: ["AJAN", "GİZLİ", "BİLGİ", "SIZMAK", "SPYFALL"] }
+        { word: "CASUS", forbidden: ["AJAN", "GİZLİ", "BİLGİ", "SIZMAK", "SPYFALL"] },
+        { word: "ADEM ELMASI", forbidden: ["ERKEK", "GIRTLAK", "ÇIKINTI", "BOĞAZ", "HAVVA"] },
+        { word: "AKROSTİŞ", forbidden: ["ŞİİR", "MISRA", "İSİM", "İLK", "KITA"] },
+        { word: "BONKÖR", forbidden: ["ELİ AÇIK", "CÖMERT", "PARA", "GÖNLÜ ZENGİN", "HARCAMAK"] },
+        { word: "KABZIMAL", forbidden: ["MEYVE", "SEBZE", "HAL", "SATMAK", "ARACI"] },
+        { word: "İHALE", forbidden: ["BELEDİYE", "GİRMEK", "AÇMAK", "YOLSUZLUK", "KAZANMAK"] },
+        { word: "MEGALOMAN", forbidden: ["KİBİR", "BÜYÜK", "KENDİNİ", "BEĞENMİŞ", "EGO"] },
+        { word: "NAFAKA", forbidden: ["BOŞANMA", "PARA", "EŞ", "MAHKEME", "ÖDEME"] },
+        { word: "PANİK ATAK", forbidden: ["KORKU", "NEFES", "KALP", "KAYGI", "KRİZ"] },
+        { word: "DİPSİZ KUYU", forbidden: ["DERİN", "SONU", "BİTMEYEN", "SU", "BOŞLUK"] },
+        { word: "DEMİRBAŞ", forbidden: ["EŞYA", "SABİT", "OKUL", "OFİS", "KAYIT"] },
+        { word: "BABAFİNGO", forbidden: ["YELKEN", "GEMİ", "DİREK", "DENİZ", "RÜZGAR"] },
+        { word: "LİKİDİTE", forbidden: ["NAKİT", "PARA", "BORSA", "VARLIK", "FİNANS"] },
+        { word: "ZAMANAŞIMI", forbidden: ["SÜRE", "DAVA", "YIL", "BİTMEK", "CEZA"] },
+        { word: "İSTİNAF", forbidden: ["MAHKEME", "BÖLGE", "İTİRAZ", "KARAR", "TEMYİZ"] },
+        { word: "MÜVEKKİL", forbidden: ["AVUKAT", "VEKALET", "DOSYA", "DAVA", "MÜŞTERİ"] },
+        { word: "KEFİL", forbidden: ["BORÇ", "BANKA", "KREDİ", "İMZA", "GARANTİ"] },
+        { word: "İPOTEK", forbidden: ["EV", "BANKA", "TAPU", "KREDİ", "TEMİNAT"] },
+        { word: "HACİZ", forbidden: ["İCRA", "MAL", "BORÇ", "MEMUR", "EV"] },
+        { word: "TUTANAK", forbidden: ["İMZA", "POLİS", "OLAY", "KAĞIT", "TUTMAK"] },
+        { word: "ARABULUCU", forbidden: ["ANLAŞMA", "DAVA", "UZLAŞMA", "MASA", "TARAF"] },
+        { word: "SABIKA", forbidden: ["ADLİ SİCİL", "SUÇ", "KAYIT", "DEVLET", "TEMİZ"] },
+        { word: "MÜCBİR SEBEP", forbidden: ["DEPREM", "SAVAŞ", "ENGEL", "SÖZLEŞME", "DOĞAL"] },
+        { word: "PARADOKS", forbidden: ["ÇELİŞKİ", "MANTIK", "İKİLEM", "DOĞRU", "YANLIŞ"] },
+        { word: "PLASEBO", forbidden: ["İLAÇ", "ETKİ", "PSİKOLOJİK", "ŞEKER", "TEDAVİ"] },
+        { word: "DEJA VU", forbidden: ["AN", "DAHA ÖNCE", "HİS", "YAŞAMAK", "RÜYA"] },
+        { word: "ALGI", forbidden: ["YÖNETİM", "MEDYA", "BAKIŞ", "GERÇEK", "İZLENİM"] },
+        { word: "MANİPÜLASYON", forbidden: ["YÖNLENDİRMEK", "PSİKOLOJİ", "ETKİ", "KONTROL", "OYUN"] },
+        { word: "EMPATİ", forbidden: ["ANLAMAK", "DUYGU", "YERİNE KOYMAK", "İLETİŞİM", "KALP"] },
+        { word: "İRONİ", forbidden: ["ALAY", "TERSİ", "SÖZ", "MİZAH", "KİNAYE"] },
+        { word: "ÖNYARGI", forbidden: ["PEŞİN", "HÜKÜM", "ETİKET", "AYRIMCILIK", "FİKİR"] },
+        { word: "TEORİ", forbidden: ["KURAM", "BİLİM", "VARSAYIM", "İSPAT", "MODEL"] },
+        { word: "HİPOTEZ", forbidden: ["DENEY", "İDDİA", "ARAŞTIRMA", "TEST", "BİLİM"] },
+        { word: "NOSTALJİ", forbidden: ["ESKİ", "GEÇMİŞ", "ÖZLEM", "ANI", "ÇOCUKLUK"] },
+        { word: "SANSÜR", forbidden: ["YASAK", "BASIN", "YAYIN", "KESMEK", "DEVLET"] },
+        { word: "BOYKOT", forbidden: ["PROTESTO", "ALMAMAK", "TEPKİ", "MARKA", "ÇAĞRI"] },
+        { word: "AMBARGO", forbidden: ["YASAK", "TİCARET", "ÜLKE", "YAPTIRIM", "SINIR"] },
+        { word: "ENFLASYON", forbidden: ["FİYAT", "ZAM", "PARA", "ALIM GÜCÜ", "TÜİK"] },
+        { word: "AMORTİSMAN", forbidden: ["YIPRANMA", "MUHASEBE", "DEĞER", "SABİT", "YIL"] },
+        { word: "TEMİNAT", forbidden: ["GÜVENCE", "BANKA", "SENET", "DEPOZİTO", "RİSK"] },
+        { word: "BONO", forbidden: ["SENET", "BORÇ", "VADE", "ÖDEME", "TİCARET"] },
+        { word: "KONSORSİYUM", forbidden: ["ORTAKLIK", "ŞİRKET", "PROJE", "YATIRIM", "GRUP"] },
+        { word: "PATENT", forbidden: ["BULUŞ", "TESCİL", "MARKA", "HAK", "SANAYİ"] },
+        { word: "TELİF", forbidden: ["ESER", "HAK", "MÜZİK", "KİTAP", "İZİNSİZ"] },
+        { word: "MONOPOL", forbidden: ["TEKEL", "TEK", "PİYASA", "REKABET", "HAKİM"] },
+        { word: "KARTEL", forbidden: ["ANLAŞMA", "FİYAT", "ŞİRKET", "REKABET", "PİYASA"] },
+        { word: "ARİSTOKRASİ", forbidden: ["SOYLU", "SINIF", "YÖNETİM", "KRAL", "AİLE"] },
+        { word: "BÜROKRASİ", forbidden: ["EVRAK", "MEMUR", "İŞLEM", "DOSYA", "YAVAŞ"] },
+        { word: "REFERANDUM", forbidden: ["HALK OYLAMASI", "SANDIK", "ANAYASA", "EVET", "HAYIR"] },
+        { word: "KOALİSYON", forbidden: ["HÜKÜMET", "PARTİ", "ORTAKLIK", "MECLİS", "SEÇİM"] },
+        { word: "VETO", forbidden: ["RET", "YETKİ", "ONAYLAMAMAK", "BAŞKAN", "KARAR"] },
+        { word: "QUORUM", forbidden: ["TOPLANTI", "NİSAP", "ÇOĞUNLUK", "SAYI", "KURUL"] }
     ];
 
+    const TABU_USED_STORAGE_KEY = "ns_tabu_used_words";
+
+    function getUniqueTabuCards() {
+        const seen = new Set();
+        return REAL_TABU_CARDS.filter((item) => {
+            const key = String(item.word || "").trim().toLocaleUpperCase("tr-TR");
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+    }
+
     function getShuffledTabuDeck() {
-        return shuffleArray(REAL_TABU_CARDS);
+        const allCards = getUniqueTabuCards();
+        try {
+            const raw = localStorage.getItem(TABU_USED_STORAGE_KEY);
+            const usedSet = new Set(raw ? JSON.parse(raw) : []);
+            let remaining = allCards.filter((c) => !usedSet.has(c.word));
+            if (remaining.length === 0) {
+                usedSet.clear();
+                remaining = allCards;
+            }
+            const deck = shuffleArray(remaining);
+            deck.forEach((c) => usedSet.add(c.word));
+            localStorage.setItem(TABU_USED_STORAGE_KEY, JSON.stringify(Array.from(usedSet)));
+            return deck;
+        } catch (_) {
+            return shuffleArray(allCards);
+        }
     }
 
     const GAME_META = {
