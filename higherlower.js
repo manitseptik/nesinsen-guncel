@@ -309,6 +309,11 @@
                 this.vsBadgeEl.classList.add("lose");
                 this.vsBadgeEl.textContent = "✕";
                 this.gameOverBarEl.classList.remove("hidden");
+                if (typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_complete", "alti_mi_ustu_mu", {
+                        score_or_result: this.streak
+                    });
+                }
             }
         }
 
@@ -335,14 +340,23 @@
         bindEvents() {
             this.openBtn.addEventListener("click", () => {
                 this.modal.classList.remove("hidden");
+                if (typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_open", "alti_mi_ustu_mu", { source: "modal" });
+                }
             });
 
             this.closeBtn.addEventListener("click", () => {
+                if (!this.gameOver && typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_exit", "alti_mi_ustu_mu");
+                }
                 this.modal.classList.add("hidden");
             });
 
             this.modal.addEventListener("click", (e) => {
                 if (e.target === this.modal) {
+                    if (!this.gameOver && typeof window.trackGameEvent === "function") {
+                        window.trackGameEvent("game_exit", "alti_mi_ustu_mu");
+                    }
                     this.modal.classList.add("hidden");
                 }
             });

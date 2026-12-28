@@ -383,6 +383,11 @@
                     this.gameOver = true;
                     this.helperBar.classList.add("hidden");
                     this.gameOverBar.classList.remove("hidden");
+                    if (typeof window.trackGameEvent === "function") {
+                        window.trackGameEvent("game_complete", "emoji_bulmaca", {
+                            score_or_result: this.streak
+                        });
+                    }
                 } else {
                     setTimeout(() => this.nextRound(), 1600);
                 }
@@ -412,14 +417,23 @@
             this.openBtn.addEventListener("click", () => {
                 this.modal.classList.remove("hidden");
                 setTimeout(() => this.answerInput.focus(), 60);
+                if (typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_open", "emoji_bulmaca", { source: "modal" });
+                }
             });
 
             this.closeBtn.addEventListener("click", () => {
+                if (!this.gameOver && typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_exit", "emoji_bulmaca");
+                }
                 this.modal.classList.add("hidden");
             });
 
             this.modal.addEventListener("click", (e) => {
                 if (e.target === this.modal) {
+                    if (!this.gameOver && typeof window.trackGameEvent === "function") {
+                        window.trackGameEvent("game_exit", "emoji_bulmaca");
+                    }
                     this.modal.classList.add("hidden");
                 }
             });

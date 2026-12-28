@@ -427,3 +427,30 @@ document.addEventListener("touchend", function (event) {
     }
     lastTouchEndTime = now;
 }, { passive: false });
+
+/**
+ * Merkezi oyun içi analitik yardımcısı (GA4 gtag).
+ * Sayfada gtag yüklü değilse sessizce atlar; URL'yi değiştirmeden sanal page_view gönderir.
+ */
+function trackGameEvent(eventName, gameName, extraParams = {}) {
+    if (typeof window.gtag !== "function") return;
+    try {
+        const params = Object.assign({ game_name: gameName }, extraParams);
+        if (eventName === "game_open" && !params.source) {
+            params.source = "modal";
+        }
+        window.gtag("event", eventName, params);
+
+        if (eventName === "game_open" && gameName) {
+            const safeSlug = String(gameName).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+            window.gtag("event", "page_view", {
+                page_title: `NesinSen - ${gameName}`,
+                page_path: `/oyun/${safeSlug}`,
+                page_location: `${window.location.origin}/#oyun-${safeSlug}`
+            });
+        }
+    } catch (_) {
+        // Analitik hataları oyun akışını bozmamalı
+    }
+}
+window.trackGameEvent = trackGameEvent;

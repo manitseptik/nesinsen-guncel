@@ -923,6 +923,11 @@
         finishGame() {
             this.playScreen.classList.add("hidden");
             this.resultScreen.classList.remove("hidden");
+            if (typeof window.trackGameEvent === "function") {
+                window.trackGameEvent("game_complete", "acik_arttirma", {
+                    score_or_result: this.judgeMode
+                });
+            }
 
             const { A, B } = this.state.players;
             const evalA = this.evaluatePlayerDeck(A, this.state.scenario);
@@ -1069,9 +1074,15 @@
             this.openBtn.addEventListener("click", () => {
                 this.modal.classList.remove("hidden");
                 this.showSetup();
+                if (typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_open", "acik_arttirma", { source: "modal" });
+                }
             });
 
             this.closeBtn.addEventListener("click", () => {
+                if (this.resultScreen && this.resultScreen.classList.contains("hidden") && typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_exit", "acik_arttirma");
+                }
                 this.clearPendingTimers();
                 this.gameSessionId++;
                 this.modal.classList.add("hidden");
@@ -1079,6 +1090,9 @@
 
             this.modal.addEventListener("click", (e) => {
                 if (e.target === this.modal) {
+                    if (this.resultScreen && this.resultScreen.classList.contains("hidden") && typeof window.trackGameEvent === "function") {
+                        window.trackGameEvent("game_exit", "acik_arttirma");
+                    }
                     this.clearPendingTimers();
                     this.gameSessionId++;
                     this.modal.classList.add("hidden");

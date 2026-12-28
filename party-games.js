@@ -424,9 +424,15 @@
         initFirebaseIfNeeded();
         cleanupStaleRooms();
         renderEntryScreen();
+        if (typeof window.trackGameEvent === "function") {
+            window.trackGameEvent("game_open", `party_${gameKey}`, { source: "modal" });
+        }
     }
 
     function closePartyModal() {
+        if (activeGame && typeof window.trackGameEvent === "function") {
+            window.trackGameEvent("game_exit", `party_${activeGame}`);
+        }
         detachRoomListener();
         localTabu = null;
         sifreInputBuffer = "";

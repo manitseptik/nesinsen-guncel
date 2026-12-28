@@ -981,14 +981,23 @@
                 this.subscribeToTodayLeaderboard();
                 this.renderLeaderboard();
                 this.modal.classList.remove("hidden");
+                if (typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_open", "wordle", { source: "modal" });
+                }
             });
 
             this.closeBtn.addEventListener("click", () => {
+                if (!this.gameOver && typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_exit", "wordle");
+                }
                 this.modal.classList.add("hidden");
             });
 
             this.modal.addEventListener("click", (e) => {
                 if (e.target === this.modal) {
+                    if (!this.gameOver && typeof window.trackGameEvent === "function") {
+                        window.trackGameEvent("game_exit", "wordle");
+                    }
                     this.modal.classList.add("hidden");
                 }
             });
@@ -1132,11 +1141,21 @@
                 this.won = true;
                 this.setStatus(`Helal! ${this.currentRow + 1}/6 denemede bildin 🎉`);
                 this.shareBar.classList.remove("hidden");
+                if (!isRestoring && typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_complete", "wordle", {
+                        score_or_result: `win_${this.currentRow + 1}`
+                    });
+                }
             } else if (this.currentRow === this.maxAttempts - 1) {
                 this.gameOver = true;
                 this.won = false;
                 this.setStatus(`Olmadı! Doğru kelime: ${this.targetWord}`);
                 this.shareBar.classList.remove("hidden");
+                if (!isRestoring && typeof window.trackGameEvent === "function") {
+                    window.trackGameEvent("game_complete", "wordle", {
+                        score_or_result: "loss"
+                    });
+                }
             } else {
                 this.currentRow++;
                 this.currentCol = 0;
