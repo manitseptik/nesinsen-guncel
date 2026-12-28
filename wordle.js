@@ -968,7 +968,19 @@
                     btn.className = "kb-key" + (key.length > 1 ? " wide" : "");
                     btn.textContent = key;
                     btn.dataset.key = key;
-                    btn.addEventListener("click", () => this.handleInput(key));
+                    let lastPointerTime = 0;
+                    btn.addEventListener("pointerdown", (e) => {
+                        if (e.pointerType === "mouse" && e.button !== 0) return;
+                        e.preventDefault();
+                        lastPointerTime = Date.now();
+                        this.handleInput(key);
+                    });
+                    btn.addEventListener("click", (e) => {
+                        // Klavye erişilebilirliği (Enter/Space) veya pointerdown sonrası çift tetiklemeyi önle
+                        if (e.detail !== 0 && Date.now() - lastPointerTime < 400) return;
+                        if (Date.now() - lastPointerTime < 400) return;
+                        this.handleInput(key);
+                    });
                     rowEl.appendChild(btn);
                 });
                 this.keyboardEl.appendChild(rowEl);

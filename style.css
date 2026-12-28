@@ -1719,12 +1719,17 @@ a:focus-visible {
     display: flex;
     flex-direction: column;
     gap: 5px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .kb-row {
     display: flex;
     justify-content: center;
     gap: 4px;
+    touch-action: manipulation;
 }
 
 .kb-key {
@@ -1740,6 +1745,10 @@ a:focus-visible {
     font-size: 0.82rem;
     box-shadow: 2px 2px 0 var(--ink);
     padding: 0 4px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .kb-key:active {
