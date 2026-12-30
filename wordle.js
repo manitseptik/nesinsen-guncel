@@ -865,7 +865,11 @@
                 this.won = Boolean(doneMeta.won);
                 this.dailyScoreSaved = Boolean(doneMeta.savedNick);
                 this.dailyElapsedSeconds = Number(doneMeta.seconds || 0);
+                this.currentRow = 0;
+                this.currentCol = 0;
+                this.guesses = Array.from({ length: this.maxAttempts }, () => Array(this.wordLength).fill(""));
                 this.evaluationsHistory = [];
+                this.keyStates = {};
                 this.targetWord = this.getDailyWord();
 
                 this.btnDaily.classList.toggle("active", true);
@@ -874,9 +878,16 @@
                 this.renderBoard();
                 this.renderKeyboard();
                 this.loadDailyState();
+                this.gameOver = true;
+                this.dailyLockedToday = true;
+                this.lockKeyboard();
                 this.shareBar.classList.remove("hidden");
                 if (this.btnNext) this.btnNext.classList.add("hidden");
-                this.setStatus("Bugünün kelimesini bu cihazdan 1 kez oynadın. Yarın yeni kelime veya Sınırsız Mod!");
+                this.setStatus(
+                    this.won
+                        ? "Bugünkü hakkını kullandın! 🎉 Tebrikler, günün kelimesini buldun. Yarın yeni kelime veya Sınırsız Mod!"
+                        : `Bugünkü hakkını kullandın! Doğru kelime: ${this.targetWord}. Yarın yeni kelime veya Sınırsız Mod!`
+                );
                 this.updateNickBoxVisibility();
                 return;
             }
@@ -970,12 +981,14 @@
                     btn.dataset.key = key;
                     let lastPointerTime = 0;
                     btn.addEventListener("pointerdown", (e) => {
+                        if (this.gameOver || (this.mode === "daily" && this.dailyLockedToday)) return;
                         if (e.pointerType === "mouse" && e.button !== 0) return;
                         e.preventDefault();
                         lastPointerTime = Date.now();
                         this.handleInput(key);
                     });
                     btn.addEventListener("click", (e) => {
+                        if (this.gameOver || (this.mode === "daily" && this.dailyLockedToday)) return;
                         // Klavye erişilebilirliği (Enter/Space) veya pointerdown sonrası çift tetiklemeyi önle
                         if (e.detail !== 0 && Date.now() - lastPointerTime < 400) return;
                         if (Date.now() - lastPointerTime < 400) return;
@@ -1056,7 +1069,10 @@
 
                 if (e.key === "Escape") {
                     this.modal.classList.add("hidden");
-                } else if (e.key === "Enter") {
+                    return;
+                }
+                if (this.gameOver || (this.mode === "daily" && this.dailyLockedToday)) return;
+                if (e.key === "Enter") {
                     e.preventDefault();
                     this.handleInput("ENTER");
                 } else if (e.key === "Backspace") {
@@ -1173,6 +1189,10 @@
                 this.currentCol = 0;
             }
 
+            if (this.gameOver) {
+                this.lockKeyboard();
+            }
+
             if (this.mode === "daily" && !isRestoring) {
                 if (finishedNow) {
                     const elapsed = this.dailyStartTime
@@ -1233,12 +1253,27 @@
             });
         }
 
+        lockKeyboard() {
+            if (!this.keyboardEl) return;
+            this.keyboardEl.querySelectorAll(".kb-key").forEach((btn) => {
+                btn.disabled = true;
+            });
+        }
+
         saveDailyState() {
             const todayKey = this.getTodayKey();
-            const rowsToSave = this.guesses.slice(0, this.gameOver ? this.currentRow + 1 : this.currentRow);
+            const submittedCount = this.gameOver ? Math.min(this.maxAttempts, this.currentRow + 1) : this.currentRow;
+            const rowsToSave = this.guesses.slice(0, submittedCount);
             localStorage.setItem(
                 "ns_wordle_daily",
-                JSON.stringify({ date: todayKey, rows: rowsToSave })
+                JSON.stringify({
+                    date: todayKey,
+                    guesses: rowsToSave,
+                    currentRow: this.currentRow,
+                    status: this.gameOver ? (this.won ? "won" : "lost") : "playing",
+                    evaluations: this.evaluationsHistory,
+                    keyStates: this.keyStates
+                })
             );
         }
 
@@ -1249,15 +1284,75 @@
 
             try {
                 const parsed = JSON.parse(raw);
-                if (parsed.date !== todayKey || !Array.isArray(parsed.rows)) return;
+                if (parsed.date !== todayKey) {
+                    localStorage.removeItem("ns_wordle_daily");
+                    return;
+                }
+                const savedRows = Array.isArray(parsed.guesses)
+                    ? parsed.guesses
+                    : (Array.isArray(parsed.rows) ? parsed.rows : null);
+                if (!savedRows) return;
+
                 this.currentRow = 0;
                 this.currentCol = 0;
-                parsed.rows.forEach((rowArr) => {
+                this.evaluationsHistory = [];
+                this.keyStates = {};
+
+                savedRows.forEach((rowArr, rIdx) => {
                     if (!Array.isArray(rowArr) || rowArr.length !== this.wordLength) return;
-                    this.guesses[this.currentRow] = rowArr;
-                    this.currentCol = this.wordLength;
-                    this.submitGuess(true);
+                    if (rIdx >= this.maxAttempts) return;
+                    this.guesses[rIdx] = rowArr;
+                    const guessWord = rowArr.join("");
+                    const evalRow =
+                        Array.isArray(parsed.evaluations) &&
+                        Array.isArray(parsed.evaluations[rIdx]) &&
+                        parsed.evaluations[rIdx].length === this.wordLength
+                            ? parsed.evaluations[rIdx]
+                            : this.evaluateGuess(guessWord);
+
+                    this.evaluationsHistory.push(evalRow);
+                    evalRow.forEach((status, cIdx) => {
+                        const tile = document.getElementById(`ns-w-tile-${rIdx}-${cIdx}`);
+                        if (tile) {
+                            tile.textContent = guessWord[cIdx];
+                            tile.classList.add(status);
+                        }
+                        this.updateKeyState(guessWord[cIdx], status);
+                    });
+                    this.currentRow = rIdx + 1;
                 });
+
+                if (parsed.keyStates && typeof parsed.keyStates === "object") {
+                    Object.entries(parsed.keyStates).forEach(([letter, status]) => {
+                        this.updateKeyState(letter, status);
+                    });
+                }
+
+                const isFinished =
+                    parsed.status === "won" ||
+                    parsed.status === "lost" ||
+                    this.isDailyDoneToday(todayKey);
+
+                if (isFinished) {
+                    this.gameOver = true;
+                    this.dailyLockedToday = true;
+                    this.won =
+                        parsed.status === "won" ||
+                        Boolean((this.getDailyDoneMeta(todayKey) || {}).won);
+                    this.currentRow = Math.max(0, savedRows.length - 1);
+                    this.shareBar.classList.remove("hidden");
+                    this.lockKeyboard();
+                    this.updateNickBoxVisibility();
+                    this.setStatus(
+                        this.won
+                            ? "Bugünkü hakkını kullandın! 🎉 Tebrikler, günün kelimesini buldun. Yarın yeni kelime veya Sınırsız Mod!"
+                            : `Bugünkü hakkını kullandın! Doğru kelime: ${this.targetWord}. Yarın yeni kelime veya Sınırsız Mod!`
+                    );
+                } else {
+                    this.currentCol = 0;
+                    this.gameOver = false;
+                    this.dailyLockedToday = false;
+                }
             } catch (_) {
                 localStorage.removeItem("ns_wordle_daily");
             }
